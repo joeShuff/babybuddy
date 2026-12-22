@@ -139,6 +139,9 @@ def serialize_row(request, instance):
     row.update({"id": instance.pk, "name": str(instance)})
     if isinstance(instance, models.Child):
         row.update(serialize_child(request, instance))
+    if isinstance(instance, models.Tag):
+        row["items"] = instance.core_tagged_items__count
+        row["last_used"] = format_date(instance.last_used)
     if isinstance(instance, models.Timer):
         row["user"] = instance.user_username
     if isinstance(instance, models.Medication):

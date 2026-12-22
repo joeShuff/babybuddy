@@ -1459,6 +1459,11 @@ summary {
   cursor: not-allowed;
 }
 
+.field input[type="color"] {
+  width: 5rem;
+  padding: var(--space-2xs);
+}
+
 .select {
   position: relative;
 }
@@ -1675,6 +1680,23 @@ summary {
 .graph > .skeleton {
   position: absolute;
   inset: var(--space-lg);
+}
+
+/* Tags */
+
+.page-actions .swatch {
+  width: var(--space-lg);
+  height: var(--space-lg);
+}
+
+.record + .record {
+  margin-top: var(--space-xl);
+}
+
+.link-list .figure {
+  margin-inline-start: auto;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .wide-only {

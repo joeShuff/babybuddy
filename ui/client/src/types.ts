@@ -71,6 +71,7 @@ export interface FormPayload {
   form: Form;
   /** The name of the entry, if it exists. */
   object: string | null;
+  items?: number;
 }
 
 export interface Session {
