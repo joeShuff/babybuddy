@@ -28,11 +28,13 @@ from django_filters.views import FilterView
 
 from babybuddy.mixins import LoginRequiredMixin
 from babybuddy.templatetags.babybuddy import (
+    get_current_locale,
     version_string,
 )
 from core import models
 from core import views as core_views
 from dashboard import views as dashboard_views
+from reports import views as reports_views
 
 from . import cards
 from .pages import COOKIE_NAME, NEW, has_page, with_query
@@ -43,6 +45,7 @@ from .serializers import (
     serialize_child,
     serialize_errors,
     serialize_field,
+    serialize_figure,
     serialize_form,
     serialize_row,
     serialize_tags,
@@ -70,6 +73,7 @@ class App(LoginRequiredMixin, TemplateView):
                 "root": root,
                 "base": reverse("ui:app"),
                 "api": reverse("ui:api-root"),
+                "locale": get_current_locale(),
             },
             catalog_version=version_string(),
             **kwargs,
@@ -293,7 +297,18 @@ PAYLOADS = {
     core_views.TimerDetail: _timer_payload,
     dashboard_views.Dashboard: _dashboard_payload,
     dashboard_views.ChildDashboard: _child_dashboard_payload,
+    reports_views.ChildReportList: lambda view, context: {
+        "child": view.child_payload()
+    },
 }
+
+
+class ReportMixin(JsonMixin):
+    def get_payload(self, context):
+        return {
+            "child": self.child_payload(),
+            "figure": serialize_figure(context["js"]) if "js" in context else None,
+        }
 
 
 def json_view(view_class):
@@ -306,6 +321,8 @@ def json_view(view_class):
         mixin = ListMixin
     elif issubclass(view_class, FormMixin):
         mixin = JsonFormMixin
+    elif view_class.__module__ == reports_views.__name__:
+        mixin = ReportMixin
     else:
         mixin = JsonMixin
     return type(

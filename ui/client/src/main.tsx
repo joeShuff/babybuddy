@@ -17,6 +17,7 @@ import { config } from "./config";
 import { ChildDashboardPage, DashboardPage } from "./pages/Dashboard";
 import { ConfirmPage, FormPage } from "./pages/Form";
 import { ListPage } from "./pages/List";
+import { ReportListPage, ReportPage } from "./pages/Reports";
 import { ChildTimelinePage, TimelinePage } from "./pages/Timeline";
 import { TimerPage } from "./pages/Timer";
 import { byPath, entryResources, type EntryResource } from "./resources";
@@ -46,6 +47,8 @@ function Pages() {
           path="children/:slug/dashboard"
           element={<ChildDashboardPage />}
         />
+        <Route path="children/:slug/reports" element={<ReportListPage />} />
+        <Route path="children/:slug/reports/*" element={<ReportPage />} />
         <Route path="timers/:id" element={<TimerPage />} />
         <Route
           path="feedings/bottle/add"

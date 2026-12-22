@@ -21,6 +21,8 @@ and change it on purpose.
   what is running now, and the selected day or choice. Kinds of entries do not have colors,
   they have icons.
 - **Tags** have the color a person chose, only in a dot next to the name.
+- **Series** in a graph use `--color-chart-1` to `6`, in that order. Check any
+  change with a tool for color blindness, on the background of a panel.
 - **Display** is Instrument Sans at 400, for page titles and figures, and at 500
   for small titles. **Body** is Figtree at 400 and 500.
 

@@ -6,6 +6,8 @@ Dates, durations and numbers are formatted here, using the same helpers as the D
 templates, so that both front ends agree on language and locale.
 """
 
+import json
+
 from django import forms
 from django.db import models as db_models
 from django.forms.models import ModelChoiceIteratorValue
@@ -268,3 +270,19 @@ def serialize_errors(form):
         name: [conditional_escape(message) for message in errors]
         for name, errors in form.errors.items()
     }
+
+
+def serialize_figure(script):
+    """
+    Get the data and layout of a graph from the script created by Plotly, which
+    has the form `Plotly.newPlot("id", [data], {layout}, {config})`.
+    """
+    decoder = json.JSONDecoder()
+    position = script.index("Plotly.newPlot(") + len("Plotly.newPlot(")
+    arguments = []
+    while len(arguments) < 3:
+        while script[position] in " \n\r\t,":
+            position += 1
+        argument, position = decoder.raw_decode(script, position)
+        arguments.append(argument)
+    return {"data": arguments[1], "layout": arguments[2]}
