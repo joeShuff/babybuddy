@@ -1,15 +1,20 @@
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
-import {
-  ChartLine,
-  History,
-  LayoutDashboard,
-  Pencil,
-  Trash2,
-} from "lucide-react";
+import { ChevronDown, Pencil, Trash2 } from "lucide-react";
 import { useTitle } from "./ui";
 import { t } from "../i18n";
 import { useSession } from "../session";
 import type { Child } from "../types";
+
+export function ChildFacts({ child }: { child: Child }) {
+  return (
+    <p className="facts">
+      <span>{child.age}</span>
+      <span>
+        {t("Born")} {child.born}
+      </span>
+    </p>
+  );
+}
 
 /** Who a page is about, with links to the other pages of the child. */
 export function ChildHeader({ child }: { child: Child }) {
@@ -28,42 +33,36 @@ export function ChildHeader({ child }: { child: Child }) {
           {child.name}
         </h1>
         {others.length > 1 && (
-          <select
-            aria-label={t("Child")}
-            value={child.slug}
-            onChange={(event) =>
-              navigate(
-                pathname.replace(
-                  `/children/${child.slug}/`,
-                  `/children/${event.target.value}/`,
-                ),
-              )
-            }
-          >
-            {others.map((other) => (
-              <option key={other.slug} value={other.slug}>
-                {other.name}
-              </option>
-            ))}
-          </select>
+          <span className="child-select">
+            <select
+              aria-label={t("Child")}
+              value={child.slug}
+              onChange={(event) =>
+                navigate(
+                  pathname.replace(
+                    `/children/${child.slug}/`,
+                    `/children/${event.target.value}/`,
+                  ),
+                )
+              }
+            >
+              {others.map((other) => (
+                <option key={other.slug} value={other.slug}>
+                  {other.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={20} aria-hidden="true" />
+          </span>
         )}
-        <p>
-          {child.age} · {t("Born")} {child.born}
-        </p>
+        <ChildFacts child={child} />
       </div>
       <nav className="tabs" aria-label={child.name}>
-        <NavLink to={`${base}dashboard/`}>
-          <LayoutDashboard size={18} aria-hidden="true" />
-          {t("Dashboard")}
-        </NavLink>
+        <NavLink to={`${base}dashboard/`}>{t("Dashboard")}</NavLink>
         <NavLink to={base} end>
-          <History size={18} aria-hidden="true" />
           {t("Timeline")}
         </NavLink>
-        <NavLink to={`${base}reports`}>
-          <ChartLine size={18} aria-hidden="true" />
-          {t("Reports")}
-        </NavLink>
+        <NavLink to={`${base}reports`}>{t("Reports")}</NavLink>
         <span className="spacer" />
         {can("core.change_child") && (
           <Link

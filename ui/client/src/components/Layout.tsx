@@ -248,7 +248,6 @@ function AddMenu() {
             <NavLink
               key={item.path}
               className="add-item"
-              data-type={item.model}
               to={`/${item.path}/add/`}
             >
               <item.icon aria-hidden="true" />
@@ -258,7 +257,6 @@ function AddMenu() {
               <NavLink
                 key="bottle"
                 className="add-item"
-                data-type={item.model}
                 to="/feedings/bottle/add/"
               >
                 <Milk aria-hidden="true" />
@@ -272,7 +270,6 @@ function AddMenu() {
             <NavLink
               key={item.path}
               className="add-item wide-only"
-              data-type={item.model}
               to={`/${item.path}/add/`}
             >
               <item.icon aria-hidden="true" />

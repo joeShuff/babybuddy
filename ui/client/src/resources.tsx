@@ -1,8 +1,8 @@
 import {
   Baby,
+  Beaker,
   Droplets,
   Activity,
-  Milk,
   Moon,
   Pill,
   Ruler,
@@ -38,7 +38,7 @@ export const icons: Record<string, LucideIcon> = {
   height: Ruler,
   medication: Pill,
   note: StickyNote,
-  pumping: Milk,
+  pumping: Beaker,
   sleep: Moon,
   statistics: Activity,
   temperature: Thermometer,

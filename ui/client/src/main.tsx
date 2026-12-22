@@ -1,4 +1,5 @@
 import "@fontsource-variable/figtree/wght.css";
+import "@fontsource-variable/instrument-sans/wght.css";
 import { useEffect } from "react";
 import PullToRefresh from "pulltorefreshjs";
 import { createRoot } from "react-dom/client";

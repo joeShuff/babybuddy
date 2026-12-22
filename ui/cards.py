@@ -117,7 +117,7 @@ def _medication_last(context, child):
         dosage = (
             f"{format_number(medication.dosage)} {medication.get_dosage_unit_display()}"
         )
-        yield " · ".join(part for part in (medication.name, dosage.strip()) if part)
+        yield ", ".join(part for part in (medication.name, dosage.strip()) if part)
         if medication.next_dose_time and not medication.next_dose_ready:
             yield _("Next dose at %(next_time)s") % {
                 "next_time": format_time(medication.next_dose_time)

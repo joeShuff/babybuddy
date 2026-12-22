@@ -14,11 +14,7 @@ import { useSession, type Loaded } from "../session";
 
 export function TypeIcon({ type, size = 20 }: { type: string; size?: number }) {
   const Icon = icons[type] ?? icons.statistics;
-  return (
-    <span className="type-icon" data-type={type} aria-hidden="true">
-      <Icon size={size} />
-    </span>
-  );
+  return <Icon className="type-icon" size={size} aria-hidden="true" />;
 }
 
 export function useTitle(title?: string | null) {
@@ -46,8 +42,10 @@ const ERRORS: Record<number, { icon: typeof Lock; text: string }> = {
 export function PageState({ error, reload }: Partial<Loaded<unknown>>) {
   if (error === undefined) {
     return (
-      <div className="state" role="status" aria-label={t("Loading")}>
-        <span className="spinner" />
+      <div className="skeleton" role="status" aria-label={t("Loading")}>
+        {Array.from({ length: 5 }, (_, index) => (
+          <span key={index} />
+        ))}
       </div>
     );
   }
@@ -99,8 +97,8 @@ export function Stepper({
 }) {
   return (
     <div className="stepper">
-      <span>{previous}</span>
       {children}
+      <span>{previous}</span>
       <span>{next}</span>
     </div>
   );

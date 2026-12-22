@@ -27,6 +27,13 @@ Dates, numbers and durations are formatted by the server. Text goes through
 `gulp makemessages` does not look for text in the React app, so text that is not
 used in Python or a template stays in English.
 
+## Design
+
+The design follows the [Hallmark](https://github.com/Nutlope/hallmark) design
+skill, with its Ribbon theme in the night colors. `ui/client/DESIGN.md` describes
+the system that all pages share, and `ui/client/src/tokens.css` has its colors,
+fonts and sizes.
+
 ## Replacing a page
 
 1. Add the page to `page_patterns` in `ui/urls.py`, and its data to `PAYLOADS` in

@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { CircleCheck, Pencil, Plus } from "lucide-react";
-import { ChildHeader } from "../components/ChildHeader";
+import { ChildFacts, ChildHeader } from "../components/ChildHeader";
 import { Elapsed } from "../components/Elapsed";
 import {
   NextIcon,
@@ -32,7 +32,7 @@ function useAutoRefresh(reload: () => void) {
   }, [reload, session.refresh]);
 }
 
-/** Totals per day as columns. Select a day to see its total. */
+/** Totals per day, as levels. Select a day to see its total. */
 function Days({ card }: { card: Card }) {
   // Days are in order from today to a week ago.
   const [selected, setSelected] = useState(0);
@@ -40,31 +40,47 @@ function Days({ card }: { card: Card }) {
   const max = Math.max(...days.map((day) => day.value), 0);
   const day = days[selected];
   return (
-    <>
-      <p className="headline">{day.text}</p>
-      <p className="subtitle">
-        {[day.label, day.count].filter(Boolean).join(" · ")}
-      </p>
-      <div className="columns">
+    <article className="level-row">
+      <header>
+        <Title card={card} />
+        <p className="headline">{day.text}</p>
+        <p className="facts">
+          <span>{day.label}</span>
+          <span>{day.count}</span>
+        </p>
+      </header>
+      <div className="faders">
         {days
-          .map((item, index) => (
-            <button
-              key={index}
-              onClick={() => setSelected(index)}
-              onPointerEnter={(event) => {
-                if (event.pointerType === "mouse") setSelected(index);
-              }}
-              aria-pressed={index === selected}
-              aria-label={`${item.label}: ${item.text}`}
-            >
-              <span
-                style={{ height: max ? `${(item.value / max) * 100}%` : 0 }}
-              />
-            </button>
-          ))
+          .map((item, index) => {
+            const fraction = max && item.value / max;
+            return (
+              <button
+                key={index}
+                onClick={() => setSelected(index)}
+                onPointerEnter={(event) => {
+                  if (event.pointerType === "mouse") setSelected(index);
+                }}
+                aria-pressed={index === selected}
+                aria-label={`${item.label}: ${item.text}`}
+              >
+                <span
+                  style={
+                    {
+                      "--fraction": fraction,
+                      "--level": `${fraction * 100}%`,
+                    } as CSSProperties
+                  }
+                />
+              </button>
+            );
+          })
           .reverse()}
       </div>
-    </>
+      <p className="scale" aria-hidden="true">
+        <span>{days[days.length - 1].label}</span>
+        <span>{days[0].label}</span>
+      </p>
+    </article>
   );
 }
 
@@ -75,6 +91,10 @@ function Split({ card }: { card: Card }) {
       {!card.days!.length && <p className="headline">{card.subtitle}</p>}
       {card.days!.map((day) => (
         <div key={day.label} className="split">
+          <p className="split-day">
+            <span>{day.label}</span>
+            <small>{day.summary}</small>
+          </p>
           <div className="split-bar" aria-hidden="true">
             {day.parts.map(
               (part: { value: number }, index: number) =>
@@ -97,9 +117,6 @@ function Split({ card }: { card: Card }) {
                 ),
             )}
           </div>
-          <small>
-            {day.label} · {day.summary}
-          </small>
         </div>
       ))}
     </>
@@ -130,31 +147,29 @@ function Methods({ card }: { card: Card }) {
   return (
     <Stepper
       previous={
-        index < methods.length - 1 && (
-          <button
-            className="icon-button"
-            onClick={() => setIndex(index + 1)}
-            aria-label={t("Previous")}
-          >
-            <PreviousIcon />
-          </button>
-        )
+        <button
+          className="icon-button"
+          onClick={() => setIndex(index + 1)}
+          disabled={index >= methods.length - 1}
+          aria-label={t("Previous")}
+        >
+          <PreviousIcon />
+        </button>
       }
       next={
-        index > 0 && (
-          <button
-            className="icon-button"
-            onClick={() => setIndex(index - 1)}
-            aria-label={t("Next")}
-          >
-            <NextIcon />
-          </button>
-        )
+        <button
+          className="icon-button"
+          onClick={() => setIndex(index - 1)}
+          disabled={index === 0}
+          aria-label={t("Next")}
+        >
+          <NextIcon />
+        </button>
       }
     >
       <div>
         <p className="headline">{method.text}</p>
-        <p className="subtitle">{method.label}</p>
+        <p className="facts">{method.label}</p>
       </div>
     </Stepper>
   );
@@ -174,107 +189,161 @@ function Notes({ card }: { card: Card }) {
   );
 }
 
-function Timers({ card }: { card: Card }) {
-  if (!card.timers!.length) return <p className="headline">{t("None")}</p>;
+function RunningTimers({ card, child }: { card: Card; child?: Child }) {
   return (
-    <ul className="plain">
-      {card.timers!.map((timer) => (
-        <li key={timer.id}>
-          <Link className="timer-link" to={`/timers/${timer.id}/`}>
-            <span>
-              <strong>{timer.title}</strong>
-              <small>{timer.started}</small>
-            </span>
-            <Elapsed seconds={timer.elapsed} />
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** Also the result of cards that are a single fact with some details. */
-function Last({ card }: { card: Card }) {
-  return (
-    <>
-      <p className="headline">{card.headline ?? t("None")}</p>
-      {card.subtitle && <p className="subtitle">{card.subtitle}</p>}
-      {card.lines?.map((line, index) => (
-        <p key={index}>{line}</p>
-      ))}
-      {card.badge && (
-        <p className="badge">
-          <CircleCheck size={16} aria-hidden="true" />
-          {card.badge}
-        </p>
-      )}
-    </>
-  );
-}
-
-const bodies: Record<string, (props: { card: Card }) => ReactNode> = {
-  days: Days,
-  last: Last,
-  list: Last,
-  methods: Methods,
-  notes: Notes,
-  split: Split,
-  stats: Statistics,
-  timers: Timers,
-};
-
-function DashboardCard({ card, child }: { card: Card; child?: Child }) {
-  const { can } = useSession();
-  const Body = bodies[card.kind];
-  const type = card.type ?? "statistics";
-  const resource = byPath[card.path?.replaceAll("/", "") ?? ""];
-  const canAdd =
-    resource &&
-    ["last", "timers", "notes"].includes(card.kind) &&
-    can(permission(resource, "add"));
-
-  return (
-    <article className="card" data-type={type} data-kind={card.kind}>
+    <section className="running-timers">
       <header>
-        <TypeIcon type={type} />
-        <h2>
-          {card.path ? <Link to={card.path}>{card.title}</Link> : card.title}
-        </h2>
+        <Title card={card} />
+        <AddButton card={card} child={child} />
+      </header>
+      <ul>
+        {card.timers!.map((timer) => (
+          <li key={timer.id}>
+            <Link to={`/timers/${timer.id}/`}>
+              <span>
+                <strong>{timer.title}</strong>
+                <small>{timer.started}</small>
+              </span>
+              <Elapsed seconds={timer.elapsed} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Title({ card }: { card: Card }) {
+  return (
+    <h2>{card.path ? <Link to={card.path}>{card.title}</Link> : card.title}</h2>
+  );
+}
+
+function AddButton({ card, child }: { card: Card; child?: Child }) {
+  const { can } = useSession();
+  const resource = byPath[card.path?.replaceAll("/", "") ?? ""];
+  if (!resource || !can(permission(resource, "add"))) return null;
+  return (
+    <Link
+      className="icon-button"
+      to={`${card.path}add/${child ? `?child=${child.slug}` : ""}`}
+      aria-label={t(resource.add)}
+    >
+      <Plus size={22} />
+    </Link>
+  );
+}
+
+/** How long ago something last happened, or how much today, with its details. */
+function LedgerRow({ card, child }: { card: Card; child?: Child }) {
+  const details = [card.subtitle, ...(card.lines ?? [])].filter(Boolean);
+  return (
+    <article className="ledger-row">
+      <TypeIcon type={card.type} />
+      <div className="what">
+        <Title card={card} />
+        <p className="facts">
+          {details.map((detail, index) => (
+            <span key={index}>{detail}</span>
+          ))}
+        </p>
+        {card.badge && (
+          <p className="badge">
+            <CircleCheck size={16} aria-hidden="true" />
+            {card.badge}
+          </p>
+        )}
+      </div>
+      <p className="headline">{card.headline ?? t("None")}</p>
+      <div className="actions">
         {card.edit_path && (
           <Link
             className="icon-button"
             to={card.edit_path}
             aria-label={`${t("Edit")}: ${card.title}`}
           >
-            <Pencil size={17} />
+            <Pencil size={18} />
           </Link>
         )}
-        {canAdd && (
-          <Link
-            className="icon-button"
-            to={`${card.path}add/${child ? `?child=${child.slug}` : ""}`}
-            aria-label={t(resource.add)}
-          >
-            <Plus size={20} />
-          </Link>
-        )}
-      </header>
-      <Body card={card} />
+        {card.kind !== "list" && <AddButton card={card} child={child} />}
+      </div>
     </article>
   );
 }
 
-/** What happened last at a glance, followed by everything else. */
-function Cards({ cards, child }: { cards: Card[]; child?: Child }) {
-  const isLast = (card: Card) => card.kind === "last";
-  const show = (card: Card) => (
-    <DashboardCard key={card.id} card={card} child={child} />
+const bodies: Record<string, (props: { card: Card }) => ReactNode> = {
+  methods: Methods,
+  notes: Notes,
+  split: Split,
+  stats: Statistics,
+};
+
+function RecordSection({ card, child }: { card: Card; child?: Child }) {
+  const Body = bodies[card.kind];
+  return (
+    <article className="record">
+      <header>
+        <Title card={card} />
+        {card.kind === "notes" && <AddButton card={card} child={child} />}
+      </header>
+      <div className="record-body">
+        <Body card={card} />
+      </div>
+    </article>
   );
+}
+
+/**
+ * How long ago things happened, next to the levels of the last days, followed by
+ * everything else.
+ */
+function Cards({ cards, child }: { cards: Card[]; child?: Child }) {
+  const running = cards.filter((card) => card.timers?.length);
+  const ledger = cards.filter((card) =>
+    ["last", "list", "timers"].includes(card.kind),
+  );
+  const days = cards.filter((card) => card.kind === "days");
+  const records = (...kinds: string[]) =>
+    cards.filter((card) => kinds.includes(card.kind));
+  // The weeks are the tallest, so they are not in the same column.
+  const weeks = records("split");
+  const columns = [
+    [...records("methods"), ...weeks.slice(1)],
+    [...weeks.slice(0, 1), ...records("notes")],
+    records("stats"),
+  ].filter((column) => column.length > 0);
+
   return (
     <>
-      <div className="last-cards">{cards.filter(isLast).map(show)}</div>
-      <div className="cards">
-        {cards.filter((card) => !isLast(card)).map(show)}
+      <div className="overview">
+        <div>
+          {running.map((card) => (
+            <RunningTimers key={card.id} card={card} child={child} />
+          ))}
+          <div className="ledger">
+            {ledger
+              .filter((card) => !running.includes(card))
+              .map((card) => (
+                <LedgerRow key={card.id} card={card} child={child} />
+              ))}
+          </div>
+        </div>
+        {days.length > 0 && (
+          <section className="panel">
+            {days.map((card) => (
+              <Days key={card.id} card={card} />
+            ))}
+          </section>
+        )}
+      </div>
+      <div className="records">
+        {columns.map((column) => (
+          <div key={column[0].id}>
+            {column.map((card) => (
+              <RecordSection key={card.id} card={card} child={child} />
+            ))}
+          </div>
+        ))}
       </div>
     </>
   );
@@ -308,18 +377,24 @@ export function DashboardPage() {
         {data.children.map((child) => {
           const base = `/children/${child.slug}/`;
           return (
-            <article key={child.id} className="child-card">
-              <Link to={`${base}dashboard/`}>
-                <img src={child.picture} alt="" />
-                <h2>{child.name}</h2>
-                <p>
-                  {child.age} · {t("Born")} {child.born}
-                </p>
-              </Link>
-              <nav>
-                <Link to={`${base}dashboard/`}>{t("Dashboard")}</Link>
-                <Link to={base}>{t("Timeline")}</Link>
-                <Link to={`${base}reports`}>{t("Reports")}</Link>
+            <article key={child.id} className="child-row">
+              <img className="avatar" src={child.picture} alt="" />
+              <div>
+                <h2>
+                  <Link to={`${base}dashboard/`}>{child.name}</Link>
+                </h2>
+                <ChildFacts child={child} />
+              </div>
+              <nav aria-label={child.name}>
+                <Link className="button" to={`${base}dashboard/`}>
+                  {t("Dashboard")}
+                </Link>
+                <Link className="button" to={base}>
+                  {t("Timeline")}
+                </Link>
+                <Link className="button" to={`${base}reports`}>
+                  {t("Reports")}
+                </Link>
               </nav>
             </article>
           );
