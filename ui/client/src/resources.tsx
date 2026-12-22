@@ -19,7 +19,7 @@ import {
 /**
  * How the value of a column is shown. The values are formatted by the server.
  */
-type ColumnType = "child" | "contents" | "tags";
+type ColumnType = "child" | "contents" | "flag" | "tags";
 
 export interface Column {
   name: string;
@@ -118,6 +118,17 @@ export const resources: Resource[] = [
     title: "Sleep",
     singular: "Sleep",
     add: "Add a Sleep Entry",
+    update: "Update a Sleep Entry",
+    empty: "No sleep entries found.",
+    columns: [
+      { name: "start", label: "Start" },
+      { name: "end", label: "End" },
+      child,
+      duration,
+      previous,
+      { name: "nap", label: "Nap", type: "flag" },
+      tags,
+    ],
   },
   {
     path: "tummy-time",

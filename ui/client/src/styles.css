@@ -1226,6 +1226,10 @@ main {
   color: inherit;
 }
 
+.list .no {
+  color: var(--color-muted);
+}
+
 .list a {
   white-space: nowrap;
 }
