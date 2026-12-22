@@ -21,6 +21,11 @@ import { ReportListPage, ReportPage } from "./pages/Reports";
 import { TagPage } from "./pages/Tag";
 import { ChildTimelinePage, TimelinePage } from "./pages/Timeline";
 import { TimerPage } from "./pages/Timer";
+import {
+  AddDevicePage,
+  SettingsFormPage,
+  UserSettingsPage,
+} from "./pages/User";
 import { byPath, entryResources, type EntryResource } from "./resources";
 import { REFRESH, SessionProvider } from "./session";
 import "./styles.css";
@@ -79,6 +84,12 @@ function Pages() {
             />
           </Route>
         ))}
+        <Route path="user/settings" element={<UserSettingsPage />} />
+        <Route
+          path="user/password"
+          element={<SettingsFormPage key="password" title="Change Password" />}
+        />
+        <Route path="user/add-device" element={<AddDevicePage />} />
         <Route path="*" element={<ClassicPage />} />
       </Route>
     </Routes>

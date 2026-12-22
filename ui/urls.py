@@ -66,6 +66,9 @@ page_patterns = [
     path("tags/<str:slug>/", views.json_view(core_views.TagAdminDetail)),
     path("tags/<str:slug>/edit", views.json_view(core_views.TagAdminUpdate)),
     path("tags/<str:slug>/delete/", views.json_view(core_views.TagAdminDelete)),
+    path("user/settings/", views.UserSettings.as_view()),
+    path("user/password/", views.UserPassword.as_view()),
+    path("user/add-device/", views.UserAddDevice.as_view()),
 ]
 
 urlpatterns = [
