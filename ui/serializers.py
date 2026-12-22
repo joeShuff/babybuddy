@@ -135,6 +135,8 @@ def serialize_row(request, instance):
         if field.name != "id"
     }
     row.update({"id": instance.pk, "name": str(instance)})
+    if isinstance(instance, models.Child):
+        row.update(serialize_child(request, instance))
     if isinstance(instance, models.Timer):
         row["user"] = instance.user_username
     if isinstance(instance, models.Medication):

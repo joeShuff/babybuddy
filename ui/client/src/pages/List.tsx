@@ -244,6 +244,13 @@ export function ListPage({ resource }: { resource: EntryResource }) {
                         data-label={index ? t(column.label) : undefined}
                         data-empty={isEmpty(column, row) ? "" : undefined}
                       >
+                        {column.name === "first_name" && row.picture && (
+                          <img
+                            className="avatar small"
+                            src={row.picture}
+                            alt=""
+                          />
+                        )}
                         {isLink ? <Link to={path}>{content}</Link> : content}
                       </td>
                     );

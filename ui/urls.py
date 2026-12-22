@@ -29,7 +29,11 @@ def entry_pages(prefix, name):
 page_patterns = [
     path("dashboard/", views.json_view(dashboard_views.Dashboard)),
     path("timeline/", views.json_view(core_views.Timeline)),
+    path("children/", views.json_view(core_views.ChildList)),
+    path("children/add/", views.json_view(core_views.ChildAdd)),
     path("children/<str:slug>/", views.json_view(core_views.ChildDetail)),
+    path("children/<str:slug>/edit/", views.json_view(core_views.ChildUpdate)),
+    path("children/<str:slug>/delete/", views.json_view(core_views.ChildDelete)),
     path(
         "children/<str:slug>/dashboard/",
         views.json_view(dashboard_views.ChildDashboard),
@@ -60,8 +64,6 @@ urlpatterns = [
     path("catalog/<str:language>.js", views.catalog, name="catalog"),
     path("site.webmanifest", views.Manifest.as_view(), name="manifest"),
     path("api/", views.not_found, name="api-root"),
-    # Not the page of a child.
-    path("api/children/add/", views.not_found, name="not-found"),
     *[path(f"api/{page.pattern}", page.callback) for page in page_patterns],
     re_path(r"^api/", views.not_found, name="not-found"),
     path("", views.App.as_view(), name="app"),

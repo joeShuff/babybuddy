@@ -83,6 +83,11 @@ export function ConfirmPage({ resource }: { resource: EntryResource }) {
         back={{ path: list, label: t(resource.title) }}
       />
       <p className="lead">{t(question, { name: data.object! })}</p>
+      {resource.path === "children" && (
+        <p>
+          {t("To confirm this action. Type the full name of the child below.")}
+        </p>
+      )}
       <EntryForm
         key={pathname}
         form={data.form}
