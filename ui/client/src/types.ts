@@ -68,7 +68,8 @@ export interface Form {
 }
 
 export interface FormPayload {
-  form: Form;
+  /** Not set when the link to the page is no longer valid. */
+  form: Form | null;
   /** The name of the entry, if it exists. */
   object: string | null;
   items?: number;

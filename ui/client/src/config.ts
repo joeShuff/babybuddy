@@ -8,6 +8,8 @@ interface Config {
   /** Path of the JSON version of the pages, e.g. "/ui/api/". */
   api: string;
   locale: string;
+  /** Only set on the pages for people who are not signed in. */
+  csrf: string | null;
 }
 
 export const config: Config & { graphScript: string; logo: string } = {

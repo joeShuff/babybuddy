@@ -28,6 +28,7 @@ export async function request(url: string, body?: FormData): Promise<Result> {
     credentials: "same-origin",
     headers: {
       Accept: "application/json",
+      "X-Requested-With": "XMLHttpRequest",
       ...(body && { "X-CSRFToken": csrfToken }),
     },
   });

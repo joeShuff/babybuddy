@@ -1,9 +1,9 @@
 # React front end
 
-Baby Buddy is getting a new front end, made with React and served at `/ui/`. It
-replaces the classic one, made of Django templates, page by page. "Try the new
-UI" and "Back to the classic UI" in the menus switch between them. The choice is
-kept in a cookie, so it is made per device.
+Baby Buddy has a new front end, made with React and served at `/ui/`, next to the
+classic one, made of Django templates. "Try the new UI" and "Back to the classic
+UI" in the menus switch between them. The choice is kept in a cookie, so it is
+made per device.
 
 The paths in both front ends are the same: `/dashboard/` is `/ui/dashboard/` in
 the React app. With the new UI chosen, each page opens in the React app if it has
@@ -35,7 +35,7 @@ skill, with its Ribbon theme in the night colors. `ui/client/DESIGN.md` describe
 the system that all pages share, and `ui/client/src/tokens.css` has its colors,
 fonts and sizes.
 
-## Replacing a page
+## Adding a page
 
 1. Add the page to `page_patterns` in `ui/urls.py`. Lists and forms get their data
    from the Django view. For any other page, add it to `PAYLOADS` in `ui/views.py`.

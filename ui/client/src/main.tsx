@@ -14,6 +14,11 @@ import { classicUrl } from "./api";
 import { Layout } from "./components/Layout";
 import { PageState } from "./components/ui";
 import { config } from "./config";
+import {
+  LoginPage,
+  PasswordResetConfirmPage,
+  PasswordResetPage,
+} from "./pages/Account";
 import { ChildDashboardPage, DashboardPage } from "./pages/Dashboard";
 import { ConfirmPage, FormPage } from "./pages/Form";
 import { ListPage } from "./pages/List";
@@ -26,6 +31,7 @@ import {
   SettingsFormPage,
   UserSettingsPage,
 } from "./pages/User";
+import { WelcomePage } from "./pages/Welcome";
 import { byPath, resources } from "./resources";
 import { REFRESH, SessionProvider } from "./session";
 import "./styles.css";
@@ -44,9 +50,13 @@ function ClassicPage() {
 function Pages() {
   return (
     <Routes>
+      <Route path="login" element={<LoginPage />} />
+      <Route path="reset" element={<PasswordResetPage />} />
+      <Route path="reset/:uid/:token" element={<PasswordResetConfirmPage />} />
       <Route element={<Layout />}>
         <Route index element={<Navigate to="/dashboard/" replace />} />
         <Route path="dashboard" element={<DashboardPage />} />
+        <Route path="welcome" element={<WelcomePage />} />
         <Route path="timeline" element={<TimelinePage />} />
         <Route path="children/:slug" element={<ChildTimelinePage />} />
         <Route
