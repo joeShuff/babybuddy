@@ -3,6 +3,7 @@ import {
   Beaker,
   Droplets,
   Activity,
+  CircleUserRound,
   Moon,
   Pill,
   Ruler,
@@ -39,19 +40,14 @@ export interface Resource {
   title: string;
   singular: string;
   add: string;
-  /** For the list and the forms. Without columns, those are classic pages. */
   update?: string;
-  empty?: string;
-  columns?: Column[];
+  empty: string;
+  columns: Column[];
   /** The field that identifies an entry in its path. */
   key?: "id" | "slug";
   /** The path to edit an entry, when the entry has a page of its own. */
   editPath?: string;
 }
-
-/** A resource with a list and forms in this app. */
-export type EntryResource = Resource &
-  Required<Pick<Resource, "empty" | "columns">>;
 
 const child: Column = { name: "child", label: "Child", type: "child" };
 const tags: Column = { name: "tags", label: "Tags", type: "tags" };
@@ -74,6 +70,7 @@ export const icons: Record<string, LucideIcon> = {
   temperature: Thermometer,
   timer: Timer,
   tummytime: Smile,
+  user: CircleUserRound,
   weight: Scale,
 };
 
@@ -339,14 +336,31 @@ export const resources: Resource[] = [
       { name: "last_used", label: "Last Used" },
     ],
   },
+  {
+    path: "users",
+    model: "user",
+    icon: icons.user,
+    title: "Users",
+    singular: "User",
+    add: "Create User",
+    empty: "No users found.",
+    editPath: "edit/",
+    columns: [
+      { name: "username", label: "User" },
+      { name: "first_name", label: "First Name" },
+      { name: "last_name", label: "Last Name" },
+      { name: "email", label: "Email" },
+      { name: "is_read_only", label: "Read only", type: "flag" },
+      { name: "is_caregiver", label: "Caregiver", type: "flag" },
+      { name: "is_staff", label: "Staff", type: "flag" },
+      { name: "is_active", label: "Active", type: "flag" },
+      { name: "is_locked", label: "Locked", type: "flag" },
+    ],
+  },
 ];
 
 export const byPath = Object.fromEntries(
   resources.map((resource) => [resource.path, resource]),
-);
-
-export const entryResources = resources.filter(
-  (resource): resource is EntryResource => !!resource.columns,
 );
 
 /** Get the name of a permission for a resource, e.g. "core.add_feeding". */
@@ -354,7 +368,8 @@ export function permission(
   resource: Resource,
   action: "view" | "add" | "change" | "delete",
 ) {
-  return `core.${action}_${resource.permission ?? resource.model}`;
+  const app = resource.model === "user" ? "admin" : "core";
+  return `${app}.${action}_${resource.permission ?? resource.model}`;
 }
 
 /** The entries in the add menu, in the order of the Django menu. */

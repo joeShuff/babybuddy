@@ -26,7 +26,7 @@ import {
   SettingsFormPage,
   UserSettingsPage,
 } from "./pages/User";
-import { byPath, entryResources, type EntryResource } from "./resources";
+import { byPath, resources } from "./resources";
 import { REFRESH, SessionProvider } from "./session";
 import "./styles.css";
 
@@ -58,16 +58,20 @@ function Pages() {
         <Route path="timers/:id" element={<TimerPage />} />
         <Route path="tags/:slug" element={<TagPage />} />
         <Route
+          path="users/:id/unlock"
+          element={<ConfirmPage resource={byPath.users} action="Unlock" />}
+        />
+        <Route
           path="feedings/bottle/add"
           element={
             <FormPage
               key="bottle"
-              resource={byPath.feedings as EntryResource}
+              resource={byPath.feedings}
               title="Add a Bottle Feeding"
             />
           }
         />
-        {entryResources.map((resource) => (
+        {resources.map((resource) => (
           <Route key={resource.path} path={resource.path}>
             <Route
               index

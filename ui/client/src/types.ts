@@ -72,6 +72,7 @@ export interface FormPayload {
   /** The name of the entry, if it exists. */
   object: string | null;
   items?: number;
+  locked?: boolean;
 }
 
 export interface Session {
