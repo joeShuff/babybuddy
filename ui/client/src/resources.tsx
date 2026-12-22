@@ -209,6 +209,14 @@ export const resources: Resource[] = [
     title: "Weight",
     singular: "Weight",
     add: "Add a Weight Entry",
+    update: "Update a Weight Entry",
+    empty: "No weight entries found.",
+    columns: [
+      { name: "date", label: "Date" },
+      child,
+      { name: "weight", label: "Weight" },
+      tags,
+    ],
   },
   {
     path: "height",
