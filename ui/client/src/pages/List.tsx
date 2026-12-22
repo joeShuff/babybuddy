@@ -52,6 +52,12 @@ function Cell({ column, row }: { column: Column; row: any }) {
           {row.solid && <span>{t("Solid")}</span>}
         </span>
       );
+    case "image":
+      return value ? (
+        <a href={value.url} target="_blank" rel="noreferrer">
+          <img className="thumbnail" src={value.thumbnail} alt={t("Image")} />
+        </a>
+      ) : null;
     case "tags":
       return <Tags tags={value} />;
     default:

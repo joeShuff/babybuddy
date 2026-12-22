@@ -19,7 +19,7 @@ import {
 /**
  * How the value of a column is shown. The values are formatted by the server.
  */
-type ColumnType = "child" | "contents" | "flag" | "tags";
+type ColumnType = "child" | "contents" | "flag" | "image" | "tags";
 
 export interface Column {
   name: string;
@@ -192,6 +192,15 @@ export const resources: Resource[] = [
     title: "Notes",
     singular: "Note",
     add: "Add a Note",
+    update: "Update a Note",
+    empty: "No notes found.",
+    columns: [
+      { name: "time", label: "Time" },
+      child,
+      { name: "image", label: "Image", type: "image" },
+      { name: "note", label: "Note" },
+      tags,
+    ],
   },
   {
     path: "weight",
