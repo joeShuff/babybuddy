@@ -33,6 +33,7 @@ nav:
       - "contributing/translation.md"
       - "contributing/pull-requests.md"
       - "contributing/gulp-command-reference.md"
+      - "contributing/react-front-end.md"
   - "import-export.md"
   - "api.md"
   - "login-qr-code.md"

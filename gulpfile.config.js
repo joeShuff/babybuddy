@@ -1,6 +1,7 @@
 const basePath = "babybuddy/static/babybuddy/";
 
 const config = {
+  client: "ui/client/vite.config.js",
   basePath: basePath,
   extrasConfig: {
     fonts: {
