@@ -29,6 +29,9 @@ from django.views.decorators.http import require_POST
 from django.views.generic.base import TemplateView, View
 from django.views.generic.edit import FormMixin, FormView
 
+from dbsettings import forms as dbsettings_forms
+from dbsettings import loading as dbsettings_loading
+from dbsettings.views import site_settings
 from django_filters.views import FilterView
 from qr_code.templatetags.qr_code import qr_from_text
 
@@ -499,3 +502,29 @@ class UserAddDevice(JsonMixin, babybuddy_views.UserAddDevice):
                 "qr_code": qr_from_text(self.get_qr_code_data(request), size="s"),
             }
         )
+
+
+class SiteSettings(JsonMixin, View):
+    def dispatch(self, request, *args, **kwargs):
+        if not (request.user.is_active and request.user.is_staff):
+            return self.handle_no_permission()
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form(self, *args):
+        editor = dbsettings_forms.customized_editor(
+            self.request.user, dbsettings_loading.get_all_settings()
+        )
+        return editor(*args)
+
+    def get(self, request):
+        return self.json(
+            {"form": serialize_form(request, self.get_form()), "object": None}
+        )
+
+    def post(self, request):
+        form = self.get_form(request.POST.copy(), request.FILES)
+        if not form.is_valid():
+            return self.json({"errors": serialize_errors(form)}, status=422)
+        site_settings(request)
+        messages.success(request, _("Settings saved!"))
+        return redirect("babybuddy:site_settings")

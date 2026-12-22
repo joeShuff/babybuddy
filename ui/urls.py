@@ -75,6 +75,7 @@ page_patterns = [
     path("users/<int:pk>/edit/", views.json_view(babybuddy_views.UserUpdate)),
     path("users/<int:pk>/unlock/", views.json_view(babybuddy_views.UserUnlock)),
     path("users/<int:pk>/delete/", views.json_view(babybuddy_views.UserDelete)),
+    path("settings/", views.SiteSettings.as_view()),
 ]
 
 urlpatterns = [

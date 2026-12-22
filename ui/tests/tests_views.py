@@ -558,10 +558,18 @@ class SettingsTestCase(UiTestCase):
 
     def test_staff_pages(self):
         self.client.force_login(self.create_user("parent"))
-        paths = ("/users/", "/users/add/")
+        paths = ("/users/", "/users/add/", "/settings/")
         for path in paths:
             with self.subTest(path=path):
                 self.get(f"/api{path}", status=403)
+        self.post("/api/settings/", status=403)
+
+    def test_site_settings(self):
+        form = self.get("/api/settings/")["form"]
+        names = [field["name"] for field in form["fieldsets"][0]["fields"]]
+        data = {name: "07:00:00" if "nap_start" in name else "on" for name in names}
+        self.assertIn("redirect", self.post("/api/settings/", data))
+        self.assertTrue(models.Sleep.settings.nap_start_min.hour == 7)
 
 
 class HomeAssistantTestCase(UiTestCase):
