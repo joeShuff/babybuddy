@@ -126,6 +126,9 @@ def serialize_row(request, instance):
         if field.name != "id"
     }
     row.update({"id": instance.pk, "name": str(instance)})
+    if isinstance(instance, models.Medication):
+        row["medication"] = instance.name
+        row["dosage"] = f"{row['dosage'] or ''} {row['dosage_unit']}".strip()
     if hasattr(instance, "tags"):
         row["tags"] = serialize_tags(instance.tags.all())
     if hasattr(instance, "previous_time"):

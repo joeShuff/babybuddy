@@ -40,6 +40,7 @@ page_patterns = [
     *entry_pages("sleep", "Sleep"),
     *entry_pages("tummy-time", "TummyTime"),
     *entry_pages("pumping", "Pumping"),
+    *entry_pages("medication", "Medication"),
 ]
 
 urlpatterns = [
