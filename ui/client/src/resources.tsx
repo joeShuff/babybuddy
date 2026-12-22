@@ -19,7 +19,7 @@ import {
 /**
  * How the value of a column is shown. The values are formatted by the server.
  */
-type ColumnType = "child" | "tags";
+type ColumnType = "child" | "contents" | "tags";
 
 export interface Column {
   name: string;
@@ -99,6 +99,17 @@ export const resources: Resource[] = [
     title: "Diaper Changes",
     singular: "Diaper Change",
     add: "Add a Diaper Change",
+    update: "Update a Diaper Change",
+    empty: "No diaper changes found.",
+    columns: [
+      { name: "time", label: "Time" },
+      child,
+      { name: "contents", label: "Contents", type: "contents" },
+      { name: "color", label: "Color" },
+      { name: "amount", label: "Amount" },
+      previous,
+      tags,
+    ],
   },
   {
     path: "sleep",

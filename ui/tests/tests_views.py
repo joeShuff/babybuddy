@@ -363,6 +363,16 @@ class FormTestCase(UiTestCase):
         self.post(f"/api/feedings/{feeding.pk}/delete/", status=403)
         self.assertTrue(models.Feeding.objects.filter(pk=feeding.pk).exists())
 
+    def test_diaper_change_contents(self):
+        change = models.DiaperChange.objects.order_by("-time").first()
+        row = self.get("/api/changes/")["rows"][0]
+        self.assertEqual((row["wet"], row["solid"]), (change.wet, change.solid))
+        layouts = [
+            fieldset["layout"]
+            for fieldset in self.get("/api/changes/add/")["form"]["fieldsets"]
+        ]
+        self.assertIn("choices", layouts)
+
 
 class HomeAssistantTestCase(UiTestCase):
     headers = {
