@@ -262,6 +262,30 @@ button {
   text-align: center;
 }
 
+/* The color of a tag, as chosen by a person. */
+.swatch {
+  flex: none;
+  width: var(--space-sm);
+  height: var(--space-sm);
+  border-radius: 50%;
+  background: var(--color-muted);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2xs) var(--space-md);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+}
+
 .spinner {
   width: 2rem;
   height: 2rem;
@@ -1078,6 +1102,55 @@ main {
 
 .child-row .button {
   padding: 0 var(--space-md);
+}
+
+/* Timeline */
+
+.timeline {
+  max-width: 52rem;
+}
+
+.timeline .stepper {
+  margin-bottom: var(--space-xs);
+}
+
+.timeline h2 {
+  font-size: var(--text-xl);
+  font-weight: 400;
+  letter-spacing: var(--tracking-display);
+}
+
+.timeline li {
+  display: grid;
+  grid-template-columns: 5.25rem var(--space-lg) minmax(0, 1fr) var(--hit);
+  gap: 0 var(--space-sm);
+  align-items: start;
+  padding: var(--space-md) 0;
+  border-top: 1px solid var(--color-rule);
+}
+
+.timeline time {
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline .type-icon {
+  margin-top: var(--space-3xs);
+}
+
+.timeline .icon-button {
+  margin-block: calc(-1 * var(--space-xs));
+}
+
+.event {
+  overflow-wrap: anywhere;
+}
+
+.event .facts {
+  font-size: var(--text-sm);
+}
+
+.event .tags {
+  margin-top: var(--space-2xs);
 }
 
 .wide-only {

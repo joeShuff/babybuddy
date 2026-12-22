@@ -2,13 +2,14 @@
 """
 Converts models to plain data for the React front end.
 
-Dates and numbers are formatted here, using the same helpers as the Django
+Dates, durations and numbers are formatted here, using the same helpers as the Django
 templates, so that both front ends agree on language and locale.
 """
 
 from django.templatetags.static import static
 from django.urls import get_script_prefix, reverse
-from django.utils import formats, timezone
+from django.utils import formats, timesince, timezone
+from django.utils.translation import gettext as _
 
 from imagekit.cachefiles import ImageCacheFile
 from imagekit.registry import generator_registry
@@ -63,6 +64,10 @@ def format_time(value):
     return formats.date_format(timezone.localtime(value), "TIME_FORMAT")
 
 
+def time_ago(value, now=None):
+    return _("%(time_ago)s ago") % {"time_ago": timesince.timesince(value, now)}
+
+
 def format_number(value):
     return "" if value is None else str(formats.localize(value))
 
@@ -77,3 +82,7 @@ def serialize_child(request, child, size=80):
         "born": format_date(child.birth_datetime()),
         "age": child_age_string(child.birth_datetime()),
     }
+
+
+def serialize_tags(tags):
+    return [{"name": tag.name, "color": tag.color} for tag in tags]

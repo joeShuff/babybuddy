@@ -15,6 +15,7 @@ import { Layout } from "./components/Layout";
 import { PageState } from "./components/ui";
 import { config } from "./config";
 import { ChildDashboardPage, DashboardPage } from "./pages/Dashboard";
+import { ChildTimelinePage, TimelinePage } from "./pages/Timeline";
 import { REFRESH, SessionProvider } from "./session";
 import "./styles.css";
 
@@ -35,6 +36,9 @@ function Pages() {
       <Route element={<Layout />}>
         <Route index element={<Navigate to="/dashboard/" replace />} />
         <Route path="dashboard" element={<DashboardPage />} />
+        <Route path="timeline" element={<TimelinePage />} />
+        <Route path="children/add" element={<ClassicPage />} />
+        <Route path="children/:slug" element={<ChildTimelinePage />} />
         <Route
           path="children/:slug/dashboard"
           element={<ChildDashboardPage />}
