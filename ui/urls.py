@@ -44,6 +44,7 @@ page_patterns = [
     *entry_pages("notes", "Note"),
     *entry_pages("weight", "Weight"),
     *entry_pages("height", "Height"),
+    *entry_pages("head-circumference", "HeadCircumference"),
 ]
 
 urlpatterns = [
