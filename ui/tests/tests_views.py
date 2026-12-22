@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import datetime
 import json
 import re
 
@@ -40,6 +41,16 @@ class UiTestCase(TestCase):
         response = self.client.get(f"/ui{path}", **kwargs)
         self.assertEqual(response.status_code, status, path)
         return response.json()
+
+    def post(self, path, data=None, status=200, **kwargs):
+        response = self.client.post(f"/ui{path}", data or {}, **kwargs)
+        self.assertEqual(response.status_code, status, path)
+        return response.json()
+
+    @staticmethod
+    def now(**ago):
+        time = timezone.localtime() - datetime.timedelta(**ago)
+        return time.strftime("%Y-%m-%dT%H:%M:%S")
 
     def switch(self, ui, path="/"):
         return self.client.post("/ui/switch/", {"ui": ui, "path": path})
@@ -240,6 +251,7 @@ class PageTestCase(UiTestCase):
             with self.subTest(path=path):
                 self.assertIn("/login/", self.client.get(f"/ui{path}").url)
                 self.assertEqual(self.get(f"/api{path}", 401), {"messages": []})
+                self.assertEqual(self.post(f"/api{path}", status=401), {"messages": []})
 
     def test_timeline(self):
         base = f"/api/children/{self.child.slug}/"
@@ -256,6 +268,100 @@ class PageTestCase(UiTestCase):
 
     def test_adding_a_child_is_not_the_page_of_a_child(self):
         self.assertEqual(self.client.get("/ui/children/add/").url, "/children/add/")
+
+    def test_list(self):
+        data = self.get("/api/feedings/?page=1")
+        feeding = models.Feeding.objects.order_by("-start").first()
+        row = data["rows"][0]
+        self.assertEqual(row["id"], feeding.pk)
+        self.assertEqual(row["child"]["name"], str(feeding.child))
+        self.assertEqual(row["method"], feeding.get_method_display())
+        self.assertIn("method", [field["name"] for field in data["filters"]])
+
+        method = feeding.method
+        data = self.get(f"/api/feedings/?method={method}")
+        self.assertEqual(
+            {row["method"] for row in data["rows"]}, {feeding.get_method_display()}
+        )
+
+
+class FormTestCase(UiTestCase):
+    def test_add_and_update_and_delete(self):
+        data = {
+            "child": self.child.pk,
+            "start": self.now(minutes=9),
+            "end": self.now(minutes=1),
+            "type": "formula",
+            "method": "bottle",
+            "tags": '"first","second"',
+        }
+        models.Feeding.objects.all().delete()
+        result = self.post("/api/feedings/add/", data)
+        self.assertEqual(result["redirect"], "/feedings/")
+        self.assertEqual(result["messages"][0]["level"], "success")
+        feeding = models.Feeding.objects.get()
+        self.assertEqual(set(feeding.tags.names()), {"first", "second"})
+
+        path = f"/api/feedings/{feeding.pk}/"
+        fields = {
+            field["name"]: field
+            for fieldset in self.get(path)["form"]["fieldsets"]
+            for field in fieldset["fields"]
+        }
+        self.assertEqual(fields["method"]["value"], "bottle")
+        self.assertEqual(fields["child"]["value"], str(self.child.pk))
+        self.assertIn(
+            str(self.child), [choice["label"] for choice in fields["child"]["choices"]]
+        )
+        self.assertEqual(len(fields["tags"]["value"]), 2)
+
+        self.post(path, {**data, "amount": "120"})
+        feeding.refresh_from_db()
+        self.assertEqual(feeding.amount, 120)
+
+        self.assertEqual(self.post(f"{path}delete/")["redirect"], "/feedings/")
+        self.assertFalse(models.Feeding.objects.exists())
+
+    def test_errors(self):
+        result = self.post(
+            "/api/feedings/add/",
+            {
+                "child": self.child.pk,
+                "start": self.now(minutes=1),
+                "end": self.now(minutes=9),
+                "type": "formula",
+                "method": "bottle",
+            },
+            status=422,
+        )
+        self.assertEqual(
+            result["errors"]["__all__"], ["Start time must come before end time."]
+        )
+
+    def test_errors_are_safe_html(self):
+        result = self.post(
+            "/api/feedings/add/", {"child": "<script>", "start": "<b>"}, status=422
+        )
+        self.assertNotIn("<script>", json.dumps(result))
+        self.assertNotIn("<b>", json.dumps(result))
+
+    def test_requires_csrf_token(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+        path = f"/ui/api/feedings/{models.Feeding.objects.first().pk}/delete/"
+        self.assertEqual(client.post(path).status_code, 403)
+        token = client.get("/ui/session/").json()["csrf"]
+        response = client.post(path, headers={"X-CSRFToken": token})
+        self.assertEqual(response.status_code, 200)
+
+    def test_read_only(self):
+        self.client.force_login(self.create_user("reader", "READ_ONLY_GROUP_NAME"))
+        self.get("/api/feedings/")
+        self.get("/api/feedings/add/", status=403)
+        self.post("/api/feedings/add/", status=403)
+        feeding = models.Feeding.objects.first()
+        self.post(f"/api/feedings/{feeding.pk}/delete/", status=403)
+        self.assertTrue(models.Feeding.objects.filter(pk=feeding.pk).exists())
 
 
 class HomeAssistantTestCase(UiTestCase):

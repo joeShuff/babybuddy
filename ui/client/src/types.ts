@@ -38,6 +38,37 @@ export interface Timeline {
   events: TimelineEvent[];
 }
 
+export interface Choice {
+  value: string;
+  label: string;
+  picture?: string;
+}
+
+export interface Field {
+  name: string;
+  type: string;
+  label: string;
+  help_text: string;
+  required: boolean;
+  disabled: boolean;
+  value: any;
+  attrs: Record<string, string>;
+  choices?: Choice[];
+  suggestions?: Tag[];
+}
+
+export type Errors = Record<string, string[]>;
+
+export interface Form {
+  fieldsets: { layout: string; label: string; fields: Field[] }[];
+}
+
+export interface FormPayload {
+  form: Form;
+  /** The name of the entry, if it exists. */
+  object: string | null;
+}
+
 export interface Session {
   csrf: string;
   user: { name: string; is_staff: boolean };

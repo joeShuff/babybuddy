@@ -18,7 +18,7 @@ and change it on purpose.
 - **Paper** is blue-black, in three steps. Lighter is nearer.
 - **Ink** is warm white, **muted** is for everything that supports a figure.
 - **The accent** is one amber light. It is for the main action, the current tab,
-  what is running now and the selected day. Kinds of entries do not have colors,
+  what is running now, and the selected day or choice. Kinds of entries do not have colors,
   they have icons.
 - **Tags** have the color a person chose, only in a dot next to the name.
 - **Display** is Instrument Sans at 400, for page titles and figures, and at 500
@@ -30,6 +30,10 @@ and change it on purpose.
   ago first, then what it was, then edit and add.
 - **The faders** show the last days as levels in a dark bed, on one raised panel.
 - **Records** are everything else: a title on a rule, without a box.
+- **Lists** are rows on hairlines too. With less room, the first cell of a row is its
+  title and the others are labelled facts below it. Empty ones are left out.
+- **Forms** are one narrow column. A choice is a row of pills, so that it takes
+  one tap.
 - A raised surface is for things to press, and for one panel per page. Never a
   card in a card, and never a wall of cards.
 - Parts of a whole use the three `--color-part-*` steps, always with their
@@ -39,6 +43,7 @@ and change it on purpose.
 
 - Primary: amber, pill, one per page. Secondary: a machined pill of the same
   height. Icon buttons have no surface. All are at least 44px to touch.
+- Deleting is the only red button, and only on the page that asks for it.
 - A field has a border in `--color-edge`, and a focus ring.
 
 ## Text

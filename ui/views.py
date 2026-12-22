@@ -2,8 +2,9 @@
 """
 Serves the React front end and the data it needs.
 
-The data views extend the views of the Django pages, so permissions and queries
-are shared. Only the response changes, from a rendered template to JSON.
+The data views extend the views of the Django pages, so permissions, filters,
+validation and success messages are shared. Only the response changes, from a
+rendered template to JSON.
 """
 
 import gettext
@@ -21,7 +22,9 @@ from django.utils.cache import add_never_cache_headers, patch_cache_control
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.views.generic.base import TemplateView, View
+from django.views.generic.edit import FormMixin
 
+from django_filters.views import FilterView
 
 from babybuddy.mixins import LoginRequiredMixin
 from babybuddy.templatetags.babybuddy import (
@@ -38,6 +41,10 @@ from .serializers import (
     format_date,
     format_time,
     serialize_child,
+    serialize_errors,
+    serialize_field,
+    serialize_form,
+    serialize_row,
     serialize_tags,
     time_ago,
 )
@@ -178,6 +185,47 @@ class JsonMixin:
         return serialize_child(self.request, self.object, size=300)
 
 
+class ListMixin(JsonMixin):
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if hasattr(self.model, "child"):
+            queryset = queryset.select_related("child")
+        if hasattr(self.model, "tags"):
+            queryset = queryset.prefetch_related("tags")
+        return queryset
+
+    def get_payload(self, context):
+        page = context["page_obj"]
+        return {
+            "rows": [
+                serialize_row(self.request, instance)
+                for instance in context["object_list"]
+            ],
+            "filters": [
+                serialize_field(self.request, field) for field in context["filter"].form
+            ],
+            "unique_child": context.get("unique_child", False),
+            "page": page.number if page else 1,
+            "pages": page.paginator.num_pages if page else 1,
+        }
+
+
+class JsonFormMixin(JsonMixin):
+    def render_to_response(self, context, **response_kwargs):
+        form = context.get("form")
+        if form is not None and form.is_bound:
+            return self.json({"errors": serialize_errors(form)}, status=422)
+        return self.json(self.get_payload(context))
+
+    def get_payload(self, context):
+        instance = context.get("object")
+        payload = {
+            "form": serialize_form(self.request, context["form"]),
+            "object": str(instance) if instance else None,
+        }
+        return payload
+
+
 class DetailMixin(JsonMixin):
     payload = None
 
@@ -242,10 +290,18 @@ def json_view(view_class):
     """
     Create the JSON version of a class based view for a page.
     """
+    if view_class in PAYLOADS:
+        mixin = DetailMixin
+    elif issubclass(view_class, FilterView):
+        mixin = ListMixin
+    elif issubclass(view_class, FormMixin):
+        mixin = JsonFormMixin
+    else:
+        mixin = JsonMixin
     return type(
         f"Json{view_class.__name__}",
-        (DetailMixin, view_class),
-        {"payload": staticmethod(PAYLOADS[view_class])},
+        (mixin, view_class),
+        {"payload": staticmethod(PAYLOADS.get(view_class))},
     ).as_view()
 
 

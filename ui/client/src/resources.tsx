@@ -16,7 +16,18 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-interface Resource {
+/**
+ * How the value of a column is shown. The values are formatted by the server.
+ */
+type ColumnType = "child" | "tags";
+
+export interface Column {
+  name: string;
+  label: string;
+  type?: ColumnType;
+}
+
+export interface Resource {
   /** The first part of the path of the pages. */
   path: string;
   /** The model name used in permissions, and as the color of the resource. */
@@ -27,7 +38,20 @@ interface Resource {
   title: string;
   singular: string;
   add: string;
+  /** For the list and the forms. Without columns, those are classic pages. */
+  update?: string;
+  empty?: string;
+  columns?: Column[];
 }
+
+/** A resource with a list and forms in this app. */
+export type EntryResource = Resource &
+  Required<Pick<Resource, "empty" | "columns">>;
+
+const child: Column = { name: "child", label: "Child", type: "child" };
+const tags: Column = { name: "tags", label: "Tags", type: "tags" };
+const previous: Column = { name: "previous", label: "Previous" };
+const duration: Column = { name: "duration", label: "Duration" };
 
 export const icons: Record<string, LucideIcon> = {
   bmi: Activity,
@@ -47,7 +71,7 @@ export const icons: Record<string, LucideIcon> = {
   weight: Scale,
 };
 
-const resources: Resource[] = [
+export const resources: Resource[] = [
   {
     path: "feedings",
     model: "feeding",
@@ -55,6 +79,18 @@ const resources: Resource[] = [
     title: "Feedings",
     singular: "Feeding",
     add: "Add a Feeding",
+    update: "Update a Feeding",
+    empty: "No feedings found.",
+    columns: [
+      { name: "start", label: "Date" },
+      child,
+      { name: "method", label: "Method" },
+      { name: "type", label: "Type" },
+      { name: "amount", label: "Amount" },
+      duration,
+      previous,
+      tags,
+    ],
   },
   {
     path: "changes",
@@ -165,6 +201,10 @@ const resources: Resource[] = [
 
 export const byPath = Object.fromEntries(
   resources.map((resource) => [resource.path, resource]),
+);
+
+export const entryResources = resources.filter(
+  (resource): resource is EntryResource => !!resource.columns,
 );
 
 /** Get the name of a permission for a resource, e.g. "core.add_feeding". */

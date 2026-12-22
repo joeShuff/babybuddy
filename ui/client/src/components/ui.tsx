@@ -1,5 +1,5 @@
 import { Component, useEffect, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import {
   ChevronLeft,
   ChevronRight,
@@ -8,6 +8,7 @@ import {
   SearchX,
   X,
 } from "lucide-react";
+import { config } from "../config";
 import { t } from "../i18n";
 import { icons } from "../resources";
 import { useSession, type Loaded } from "../session";
@@ -36,17 +37,58 @@ export function Swatch({ color }: { color?: string }) {
   return <i className="swatch" style={{ backgroundColor: color }} />;
 }
 
+/** Show safe HTML from the server. Links in it open in this app. */
+export function Html({
+  html,
+  className,
+}: {
+  html: string;
+  className?: string;
+}) {
+  const navigate = useNavigate();
+  return (
+    <span
+      className={className}
+      dangerouslySetInnerHTML={{ __html: html }}
+      onClick={(event) => {
+        const link = (event.target as Element).closest("a");
+        if (link?.href.startsWith(location.origin + config.root)) {
+          event.preventDefault();
+          navigate(`/${link.pathname.slice(config.root.length)}`);
+        }
+      }}
+    />
+  );
+}
+
 export function useTitle(title?: string | null) {
   useEffect(() => {
     document.title = title ? `${title} | Baby Buddy` : "Baby Buddy";
   }, [title]);
 }
 
-export function PageHeader({ title }: { title: string }) {
+export function PageHeader({
+  title,
+  back,
+  children,
+}: {
+  title: string;
+  back?: { path: string; label: string };
+  children?: ReactNode;
+}) {
   useTitle(title);
   return (
     <header className="page-header">
-      <h1>{title}</h1>
+      <div>
+        {back && (
+          <Link className="back" to={back.path}>
+            <ChevronLeft size={16} className="flip" aria-hidden="true" />
+            {back.label}
+          </Link>
+        )}
+        <h1>{title}</h1>
+      </div>
+      {children && <div className="page-actions">{children}</div>}
     </header>
   );
 }

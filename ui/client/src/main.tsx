@@ -15,7 +15,10 @@ import { Layout } from "./components/Layout";
 import { PageState } from "./components/ui";
 import { config } from "./config";
 import { ChildDashboardPage, DashboardPage } from "./pages/Dashboard";
+import { ConfirmPage, FormPage } from "./pages/Form";
+import { ListPage } from "./pages/List";
 import { ChildTimelinePage, TimelinePage } from "./pages/Timeline";
+import { byPath, entryResources, type EntryResource } from "./resources";
 import { REFRESH, SessionProvider } from "./session";
 import "./styles.css";
 
@@ -43,6 +46,30 @@ function Pages() {
           path="children/:slug/dashboard"
           element={<ChildDashboardPage />}
         />
+        <Route
+          path="feedings/bottle/add"
+          element={
+            <FormPage
+              key="bottle"
+              resource={byPath.feedings as EntryResource}
+              title="Add a Bottle Feeding"
+            />
+          }
+        />
+        {entryResources.map((resource) => (
+          <Route key={resource.path} path={resource.path}>
+            <Route
+              index
+              element={<ListPage key={resource.path} resource={resource} />}
+            />
+            <Route path="add" element={<FormPage resource={resource} />} />
+            <Route path=":id" element={<FormPage resource={resource} />} />
+            <Route
+              path=":id/delete"
+              element={<ConfirmPage resource={resource} />}
+            />
+          </Route>
+        ))}
         <Route path="*" element={<ClassicPage />} />
       </Route>
     </Routes>
