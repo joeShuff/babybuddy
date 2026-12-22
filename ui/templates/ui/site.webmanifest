@@ -1,0 +1,30 @@
+{% load static %}{
+  "id": "{% url 'ui:app' %}",
+  "name": "Baby Buddy",
+  "short_name": "Baby Buddy",
+  "icons": [
+    {
+      "src": "{% static 'babybuddy/root/android-chrome-192x192.png' %}",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "{% static 'babybuddy/root/android-chrome-512x512.png' %}",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "start_url": "{% url 'ui:app' %}",
+  "scope": "{% url 'babybuddy:root-router' %}",
+  "display": "standalone",
+  "theme_color": "#1a1826",
+  "background_color": "#1a1826",
+  "shortcuts": [
+    { "name": "Start a timer", "url": "{% url 'ui:app' %}timers/add/" },
+    { "name": "Record a change", "url": "{% url 'ui:app' %}changes/add/" },
+    { "name": "Record a feed", "url": "{% url 'ui:app' %}feedings/add/" },
+    { "name": "Record a pumping", "url": "{% url 'ui:app' %}pumping/add/" },
+    { "name": "Record a sleep", "url": "{% url 'ui:app' %}sleep/add/" },
+    { "name": "Record tummy time", "url": "{% url 'ui:app' %}tummy-time/add/" }
+  ]
+}

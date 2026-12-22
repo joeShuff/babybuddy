@@ -38,6 +38,16 @@ Deletes all build folders and the root `static` folder. Generally this should
 be run before a `gulp build` to remove previous build files and the generated
 static assets.
 
+### `client`
+
+Builds the [React front end](react-front-end.md) from `ui/client`. This is part
+of `gulp build`.
+
+### `client:watch`
+
+Builds the React front end again whenever its files change. This is part of the
+default `gulp` command.
+
 ### `collectstatic`
 
 Executes Django's `collectstatic` management task. This task relies on files in

@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "dashboard",
     "reports",
+    "ui.apps.UiConfig",
     "webhooks.apps.WebhooksConfig",
     "axes",
     "django_filters",

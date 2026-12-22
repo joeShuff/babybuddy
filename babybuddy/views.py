@@ -39,6 +39,7 @@ from django_filters.views import FilterView
 
 from babybuddy import forms
 from babybuddy.mixins import LoginRequiredMixin, PermissionRequiredMixin, StaffOnlyMixin
+from ui.preference import prefers_new_ui
 
 
 def csrf_failure(request, reason=""):
@@ -65,8 +66,14 @@ def csrf_failure(request, reason=""):
 
 class RootRouter(LoginRequiredMixin, RedirectView):
     """
-    Redirects to the site dashboard.
+    Redirects to the site dashboard, or to the React front end when chosen.
     """
+
+    def dispatch(self, request, *args, **kwargs):
+        # The React front end has its own login page.
+        if prefers_new_ui(request):
+            return redirect("ui:app")
+        return super().dispatch(request, *args, **kwargs)
 
     def get_redirect_url(self, *args, **kwargs):
         self.url = reverse("dashboard:dashboard")
@@ -257,7 +264,7 @@ class UserAddDevice(LoginRequiredMixin, View):
     template_name = "babybuddy/user_add_device.html"
     qr_code_template = "babybuddy/login_qr_code.txt"
 
-    def get(self, request):
+    def get_qr_code_data(self, request):
         # Assemble qr_code json-data. For Home Assistant ingress support, we
         # also need to extract the ingress_session token to allow an external
         # app to authenticate with home assistant so it can reach baby buddy
@@ -270,8 +277,9 @@ class UserAddDevice(LoginRequiredMixin, View):
             self.qr_code_template,
             {"session_cookies": json.dumps(session_cookies)},
         )
-        qr_code_data = qr_code_response.content.decode().strip()
+        return qr_code_response.content.decode().strip()
 
+    def get(self, request):
         # Now that the qr_code json-data is assembled, we can pass the json
         # structure as data to the user_add_device - template where it will
         # be converted into a qr-code.
@@ -280,7 +288,7 @@ class UserAddDevice(LoginRequiredMixin, View):
             self.template_name,
             {
                 "form_user": self.form_user_class(instance=request.user),
-                "qr_code_data": qr_code_data,
+                "qr_code_data": self.get_qr_code_data(request),
             },
         )
 

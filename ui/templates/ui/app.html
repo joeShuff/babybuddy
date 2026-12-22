@@ -1,0 +1,36 @@
+{% load i18n static %}
+{% get_current_language as LANGUAGE_CODE %}
+{% get_current_language_bidi as LANGUAGE_BIDI %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{{ LANGUAGE_BIDI|yesno:"rtl,ltr" }}">
+    <head>
+        <meta charset="utf-8" />
+        <title>Baby Buddy</title>
+        <link rel="apple-touch-icon"
+              sizes="180x180"
+              href="{% static "babybuddy/root/apple-touch-icon.png" %}" />
+        <link rel="icon"
+              type="image/svg+xml"
+              href="{% static "babybuddy/root/favicon.svg" %}" />
+        <link rel="manifest"
+              crossorigin="use-credentials"
+              href="{% url "ui:manifest" %}" />
+        <link rel="stylesheet" href="{% static "babybuddy/ui/app.css" %}" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Baby Buddy" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+        <meta name="application-name" content="Baby Buddy" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="theme-color" content="#1a1826" />
+        <meta name="viewport"
+              content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    </head>
+    <body>
+        <div id="root"
+             data-graph-script="{% static "babybuddy/js/graph.js" %}"
+             data-logo="{% static "babybuddy/logo/icon-brand.png" %}"></div>
+        {{ config|json_script:"config" }}
+        <script src="{% url "ui:catalog" LANGUAGE_CODE %}?v={{ catalog_version|urlencode }}"></script>
+        <script src="{% static "babybuddy/ui/app.js" %}"></script>
+    </body>
+</html>

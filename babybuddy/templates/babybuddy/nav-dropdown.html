@@ -328,6 +328,19 @@
                 </ul>
                 {% if request.user %}
                     <ul class="navbar-nav ms-auto">
+                        <li class="nav-item">
+                            <form action="{% url 'ui:switch' %}" role="form" method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="ui" value="new">
+                                <input type="hidden"
+                                       name="path"
+                                       value="{{ request.path_info }}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">
+                                <button class="nav-link" title="{% trans "Try the new UI" %}">
+                                    <i class="icon-refresh" aria-hidden="true"></i>
+                                    <span class="d-md-none d-xl-inline">{% trans "Try the new UI" %}</span>
+                                </button>
+                            </form>
+                        </li>
                         <li class="nav-item dropdown">
                             <a id="nav-user-menu-link"
                                class="nav-link dropdown-toggle"
