@@ -18,6 +18,7 @@ import { ChildDashboardPage, DashboardPage } from "./pages/Dashboard";
 import { ConfirmPage, FormPage } from "./pages/Form";
 import { ListPage } from "./pages/List";
 import { ChildTimelinePage, TimelinePage } from "./pages/Timeline";
+import { TimerPage } from "./pages/Timer";
 import { byPath, entryResources, type EntryResource } from "./resources";
 import { REFRESH, SessionProvider } from "./session";
 import "./styles.css";
@@ -46,6 +47,7 @@ function Pages() {
           path="children/:slug/dashboard"
           element={<ChildDashboardPage />}
         />
+        <Route path="timers/:id" element={<TimerPage />} />
         <Route
           path="feedings/bottle/add"
           element={
@@ -63,7 +65,10 @@ function Pages() {
               element={<ListPage key={resource.path} resource={resource} />}
             />
             <Route path="add" element={<FormPage resource={resource} />} />
-            <Route path=":id" element={<FormPage resource={resource} />} />
+            <Route
+              path={resource.editPath ? ":id/edit" : ":id"}
+              element={<FormPage resource={resource} />}
+            />
             <Route
               path=":id/delete"
               element={<ConfirmPage resource={resource} />}

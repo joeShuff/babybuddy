@@ -1609,6 +1609,26 @@ summary {
   cursor: pointer;
 }
 
+/* A timer */
+
+.clock {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-md);
+  padding-block: var(--space-xl) var(--space-lg);
+  text-align: center;
+}
+
+.clock .elapsed {
+  font-size: clamp(3.5rem, 17vw, 6rem);
+  line-height: 1;
+}
+
+.clock .button {
+  margin-top: var(--space-sm);
+}
+
 .wide-only {
   display: none;
 }

@@ -356,6 +356,13 @@ def serialize_timer(timer):
     return {
         "id": timer.pk,
         "title": str(timer.title_with_child),
+        "name": str(timer),
+        "child": (
+            {"name": str(timer.child), "slug": timer.child.slug}
+            if timer.child
+            else None
+        ),
+        "user": timer.user_username,
         "started": _("Started by %(user)s at %(start)s")
         % {"user": timer.user_username, "start": format_time(timer.start)},
         "elapsed": int(timer.duration().total_seconds()),

@@ -34,6 +34,7 @@ and change it on purpose.
   title and the others are labelled facts below it. Empty ones are left out.
 - **Forms** are one narrow column. A choice is a row of pills, so that it takes
   one tap.
+- **The clock** of a timer is the largest figure there is, on the one panel.
 - A raised surface is for things to press, and for one panel per page. Never a
   card in a card, and never a wall of cards.
 - Parts of a whole use the three `--color-part-*` steps, always with their

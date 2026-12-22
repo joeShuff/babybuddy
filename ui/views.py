@@ -278,9 +278,19 @@ def _child_dashboard_payload(view, context):
     }
 
 
+def _timer_payload(view, context):
+    return {
+        "timer": {
+            **cards.serialize_timer(view.object),
+            "started_at": format_date(view.object.start),
+        }
+    }
+
+
 PAYLOADS = {
     core_views.ChildDetail: _child_payload,
     core_views.Timeline: _timeline_payload,
+    core_views.TimerDetail: _timer_payload,
     dashboard_views.Dashboard: _dashboard_payload,
     dashboard_views.ChildDashboard: _child_dashboard_payload,
 }

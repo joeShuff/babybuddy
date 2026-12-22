@@ -167,8 +167,10 @@ export function ListPage({ resource }: { resource: EntryResource }) {
   const [showFilters, setShowFilters] = useState(isFiltered);
 
   const canAdd = can(permission(resource, "add"));
-  const canChange = can(permission(resource, "change"));
-  const canDelete = can(permission(resource, "delete"));
+  // Timers are changed and deleted from their own page.
+  const isTimer = resource.path === "timers";
+  const canChange = !isTimer && can(permission(resource, "change"));
+  const canDelete = !isTimer && can(permission(resource, "delete"));
   const columns = resource.columns.filter(
     (column) => column.type !== "child" || !data?.unique_child,
   );
@@ -195,7 +197,7 @@ export function ListPage({ resource }: { resource: EntryResource }) {
         {canAdd && (
           <Link className="button primary" to={`/${resource.path}/add/`}>
             <Plus size={18} aria-hidden="true" />
-            {t(resource.singular)}
+            {t(isTimer ? resource.add : resource.singular)}
           </Link>
         )}
       </PageHeader>
@@ -226,19 +228,23 @@ export function ListPage({ resource }: { resource: EntryResource }) {
             </tr>
           </thead>
           {data.rows.map((row) => {
-            const path = `/${resource.path}/${row.id}/`;
+            const path = `/${resource.path}/${row[resource.key ?? "id"]}/`;
             return (
               <tbody key={row.id}>
                 <tr>
                   {columns.map((column, index) => {
                     const content = <Cell column={column} row={row} />;
+                    // Entries with a page of their own link to it.
+                    const isLink =
+                      resource.editPath &&
+                      ["name", "first_name"].includes(column.name);
                     return (
                       <td
                         key={column.name}
                         data-label={index ? t(column.label) : undefined}
                         data-empty={isEmpty(column, row) ? "" : undefined}
                       >
-                        {content}
+                        {isLink ? <Link to={path}>{content}</Link> : content}
                       </td>
                     );
                   })}
@@ -247,7 +253,7 @@ export function ListPage({ resource }: { resource: EntryResource }) {
                       {canChange && (
                         <Link
                           className="icon-button"
-                          to={path}
+                          to={path + (resource.editPath ?? "")}
                           aria-label={`${t("Edit")} ${row.name}`}
                         >
                           <Pencil size={18} />

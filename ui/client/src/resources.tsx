@@ -42,6 +42,10 @@ export interface Resource {
   update?: string;
   empty?: string;
   columns?: Column[];
+  /** The field that identifies an entry in its path. */
+  key?: "id" | "slug";
+  /** The path to edit an entry, when the entry has a page of its own. */
+  editPath?: string;
 }
 
 /** A resource with a list and forms in this app. */
@@ -298,6 +302,14 @@ export const resources: Resource[] = [
     title: "Timers",
     singular: "Timer",
     add: "Start Timer",
+    empty: "No timer entries found.",
+    editPath: "edit/",
+    columns: [
+      { name: "start", label: "Start" },
+      { name: "name", label: "Name" },
+      child,
+      { name: "user", label: "User" },
+    ],
   },
 ];
 
@@ -349,3 +361,8 @@ export const navigation = [
   title,
   items: items.map((path) => byPath[path]),
 }));
+
+/** What a timer can be turned in to. */
+export const timerTargets = ["feedings", "pumping", "sleep", "tummy-time"].map(
+  (path) => byPath[path],
+);
