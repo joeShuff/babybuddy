@@ -43,6 +43,7 @@ page_patterns = [
     *entry_pages("medication", "Medication"),
     *entry_pages("notes", "Note"),
     *entry_pages("weight", "Weight"),
+    *entry_pages("height", "Height"),
 ]
 
 urlpatterns = [
