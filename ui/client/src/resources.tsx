@@ -274,6 +274,14 @@ export const resources: Resource[] = [
     title: "Temperature",
     singular: "Temperature",
     add: "Add a Temperature Reading",
+    update: "Update a Temperature Reading",
+    empty: "No temperature entries found.",
+    columns: [
+      { name: "time", label: "Date" },
+      child,
+      { name: "temperature", label: "Temperature" },
+      tags,
+    ],
   },
   {
     path: "children",

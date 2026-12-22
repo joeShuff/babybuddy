@@ -46,6 +46,7 @@ page_patterns = [
     *entry_pages("height", "Height"),
     *entry_pages("head-circumference", "HeadCircumference"),
     *entry_pages("bmi", "BMI"),
+    *entry_pages("temperature", "Temperature"),
 ]
 
 urlpatterns = [
