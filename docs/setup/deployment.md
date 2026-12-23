@@ -281,10 +281,6 @@ and any number of children).
         uwsgi_pass babybuddy;
         include uwsgi_params;
      }
-
-     location /media {
-        alias /var/www/babybuddy/data/media;
-     }
     }
     ```
 
