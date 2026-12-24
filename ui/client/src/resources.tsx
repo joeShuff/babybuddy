@@ -258,6 +258,14 @@ export const resources: Resource[] = [
     title: "BMI",
     singular: "BMI",
     add: "Add a BMI Entry",
+    update: "Update a BMI Entry",
+    empty: "No BMI entries found.",
+    columns: [
+      { name: "date", label: "Date" },
+      child,
+      { name: "bmi", label: "BMI" },
+      tags,
+    ],
   },
   {
     path: "temperature",
