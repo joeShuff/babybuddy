@@ -225,6 +225,14 @@ export const resources: Resource[] = [
     title: "Height",
     singular: "Height",
     add: "Add a Height Entry",
+    update: "Update a Height Entry",
+    empty: "No height entries found.",
+    columns: [
+      { name: "date", label: "Date" },
+      child,
+      { name: "height", label: "Height" },
+      tags,
+    ],
   },
   {
     path: "head-circumference",
