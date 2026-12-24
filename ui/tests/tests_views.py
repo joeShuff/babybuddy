@@ -373,6 +373,10 @@ class FormTestCase(UiTestCase):
         ]
         self.assertIn("choices", layouts)
 
+    def test_sleep_nap(self):
+        sleep = models.Sleep.objects.order_by("-start").first()
+        self.assertIs(self.get("/api/sleep/")["rows"][0]["nap"], sleep.nap)
+
 
 class HomeAssistantTestCase(UiTestCase):
     headers = {

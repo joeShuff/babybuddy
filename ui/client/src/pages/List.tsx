@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import {
+  Check,
   ChevronsLeft,
   ChevronsRight,
   ListFilter,
   Pencil,
   Plus,
   Trash2,
+  X,
 } from "lucide-react";
 import { FormField } from "../components/Fields";
 import {
@@ -37,6 +39,12 @@ function Cell({ column, row }: { column: Column; row: any }) {
       return value ? (
         <Link to={`/children/${value.slug}/`}>{value.name}</Link>
       ) : null;
+    case "flag":
+      return value ? (
+        <Check size={18} aria-label={t("Yes")} />
+      ) : (
+        <X className="no" size={18} aria-label={t("No")} />
+      );
     case "contents":
       return (
         <span className="facts">
