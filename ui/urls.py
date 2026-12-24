@@ -47,6 +47,11 @@ page_patterns = [
     *entry_pages("head-circumference", "HeadCircumference"),
     *entry_pages("bmi", "BMI"),
     *entry_pages("temperature", "Temperature"),
+    path("timers/", views.json_view(core_views.TimerList)),
+    path("timers/add/", views.json_view(core_views.TimerAdd)),
+    path("timers/<int:pk>/", views.json_view(core_views.TimerDetail)),
+    path("timers/<int:pk>/edit/", views.json_view(core_views.TimerUpdate)),
+    path("timers/<int:pk>/delete/", views.json_view(core_views.TimerDelete)),
 ]
 
 urlpatterns = [

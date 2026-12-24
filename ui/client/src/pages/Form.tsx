@@ -40,7 +40,11 @@ export function FormPage({
   if (!data?.form) return <PageState error={error} reload={reload} />;
 
   const list = `/${resource.path}/`;
-  const heading = data.object ? t(resource.update!) : t(title ?? resource.add);
+  const heading = data.object
+    ? resource.update
+      ? t(resource.update)
+      : `${t("Update")} ${data.object}`
+    : t(title ?? resource.add);
 
   return (
     <div className="narrow">
@@ -53,7 +57,9 @@ export function FormPage({
         key={path}
         form={data.form}
         path={path}
-        submitLabel={t("Submit")}
+        submitLabel={
+          resource.model === "timer" && !data.object ? t("Start") : t("Submit")
+        }
       >
         <CancelLink path={list} />
       </EntryForm>

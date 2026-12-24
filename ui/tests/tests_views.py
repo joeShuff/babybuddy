@@ -415,6 +415,32 @@ class FormTestCase(UiTestCase):
         self.assertIn("/media/", row["image"]["thumbnail"])
 
 
+class TimerTestCase(UiTestCase):
+    def test_timer_becomes_an_entry(self):
+        timer = models.Timer.objects.create(
+            child=self.child,
+            user=self.user,
+            start=timezone.now() - datetime.timedelta(hours=1),
+        )
+        path = f"/api/timers/{timer.pk}/"
+        data = self.get(path)["timer"]
+        self.assertEqual(data["child"]["slug"], self.child.slug)
+        self.assertEqual(data["elapsed"] // 60, 60)
+        self.assertEqual(self.get("/api/timers/")["rows"][0]["user"], "tester")
+
+        models.Sleep.objects.all().delete()
+        self.post(
+            f"/api/sleep/add/?timer={timer.pk}",
+            {
+                "child": self.child.pk,
+                "start": self.now(minutes=5),
+                "end": self.now(),
+            },
+        )
+        self.assertEqual(models.Sleep.objects.count(), 1)
+        self.get(path, status=404)
+
+
 class HomeAssistantTestCase(UiTestCase):
     headers = {
         "X-Ingress-Path": "/magic/sub/url",

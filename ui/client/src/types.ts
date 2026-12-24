@@ -10,6 +10,10 @@ export interface Child {
 export interface Timer {
   id: number;
   title: string;
+  name: string;
+  child: { name: string; slug: string } | null;
+  user: string;
+  started_at?: string;
   started: string;
   elapsed: number;
 }

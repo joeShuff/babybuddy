@@ -17,11 +17,11 @@ import {
   Timer as TimerIcon,
   X,
 } from "lucide-react";
-import { classicUrl } from "../api";
 import { config } from "../config";
 import { t } from "../i18n";
 import { useSession } from "../session";
 import { navigation, permission, quickAdd, byPath } from "../resources";
+import { ClassicForm } from "./ClassicForm";
 import { ErrorBoundary, TypeIcon, Toasts } from "./ui";
 import { Elapsed } from "./Elapsed";
 
@@ -64,23 +64,6 @@ function Sheet({
         {children}
       </div>
     </dialog>
-  );
-}
-
-/** A form that is handled by the classic UI. */
-function ClassicForm({
-  path,
-  children,
-}: {
-  path: string;
-  children: ReactNode;
-}) {
-  const { session } = useSession();
-  return (
-    <form method="post" action={classicUrl(path)}>
-      <input type="hidden" name="csrfmiddlewaretoken" value={session.csrf} />
-      {children}
-    </form>
   );
 }
 
