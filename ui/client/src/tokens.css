@@ -47,6 +47,15 @@
   --color-part-1: oklch(54% 0.055 62);
   --color-part-2: oklch(40% 0.02 255);
 
+  /* Series in a graph. In this order for the color blind, and checked on the
+     background of a panel. */
+  --color-chart-1: #3987e5;
+  --color-chart-2: #d95926;
+  --color-chart-3: #199e70;
+  --color-chart-4: #c98500;
+  --color-chart-5: #d55181;
+  --color-chart-6: #9085e9;
+
   --metal-hi: oklch(44% 0.012 255);
   --metal-lo: oklch(25% 0.014 255);
   --edge-light: inset 0 1px 0 oklch(100% 0 0 / 0.08);

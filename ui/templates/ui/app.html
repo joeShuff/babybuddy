@@ -26,7 +26,9 @@
               content="width=device-width, initial-scale=1, viewport-fit=cover" />
     </head>
     <body>
-        <div id="root" data-logo="{% static "babybuddy/logo/icon-brand.png" %}"></div>
+        <div id="root"
+             data-graph-script="{% static "babybuddy/js/graph.js" %}"
+             data-logo="{% static "babybuddy/logo/icon-brand.png" %}"></div>
         {{ config|json_script:"config" }}
         <script src="{% url "ui:catalog" LANGUAGE_CODE %}?v={{ catalog_version|urlencode }}"></script>
         <script src="{% static "babybuddy/ui/app.js" %}"></script>

@@ -13,6 +13,7 @@ from django.urls import clear_script_prefix, set_script_prefix
 from django.utils import timezone
 
 from core import models
+from reports import urls as reports_urls
 from ui.urls import page_patterns
 
 
@@ -281,6 +282,24 @@ class PageTestCase(UiTestCase):
         self.assertEqual(
             {row["method"] for row in data["rows"]}, {feeding.get_method_display()}
         )
+
+    def test_reports(self):
+        reports = [
+            str(pattern.pattern).replace("<str:slug>", self.child.slug)
+            for pattern in reports_urls.urlpatterns
+            if not str(pattern.pattern).endswith("reports")
+        ]
+        self.assertGreater(len(reports), 20)
+        for report in reports:
+            with self.subTest(report=report):
+                figure = self.get(f"/api/{report}")["figure"]
+                self.assertTrue(figure["data"])
+                self.assertIn("xaxis", figure["layout"])
+
+    def test_report_without_data(self):
+        models.Sleep.objects.all().delete()
+        path = f"/api/children/{self.child.slug}/reports/sleep/pattern/"
+        self.assertIsNone(self.get(path)["figure"])
 
 
 class FormTestCase(UiTestCase):

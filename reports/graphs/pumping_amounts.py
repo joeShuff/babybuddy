@@ -62,7 +62,7 @@ def pumping_amounts(objects):
     layout_args["yaxis"]["title"] = _("Pumping Amount")
 
     total_labels = [
-        {"x": x, "y": total * 1.1, "text": str(total), "showarrow": False}
+        {"x": x, "y": total * 1.1, "text": str(round(total, 2)), "showarrow": False}
         for x, total in zip(list(dates), date_totals.values())
     ]
 

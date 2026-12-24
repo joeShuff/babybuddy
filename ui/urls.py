@@ -3,6 +3,7 @@ from django.urls import path, re_path
 
 from core import views as core_views
 from dashboard import views as dashboard_views
+from reports import urls as reports_urls
 
 from . import views
 
@@ -38,6 +39,10 @@ page_patterns = [
         "children/<str:slug>/dashboard/",
         views.json_view(dashboard_views.ChildDashboard),
     ),
+    *[
+        path(str(report.pattern), views.json_view(report.callback.view_class))
+        for report in reports_urls.urlpatterns
+    ],
     *entry_pages("feedings", "Feeding"),
     path("feedings/bottle/add/", views.json_view(core_views.BottleFeedingAdd)),
     *entry_pages("changes", "DiaperChange"),
