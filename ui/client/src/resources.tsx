@@ -137,6 +137,17 @@ export const resources: Resource[] = [
     title: "Tummy Time",
     singular: "Tummy Time",
     add: "Add a Tummy Time Entry",
+    update: "Update a Tummy Time Entry",
+    empty: "No tummy time entries found.",
+    columns: [
+      { name: "start", label: "Start" },
+      { name: "end", label: "End" },
+      child,
+      duration,
+      previous,
+      { name: "milestone", label: "Milestone" },
+      tags,
+    ],
   },
   {
     path: "pumping",
