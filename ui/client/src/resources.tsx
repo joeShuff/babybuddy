@@ -174,6 +174,16 @@ export const resources: Resource[] = [
     title: "Medication",
     singular: "Medication",
     add: "Add a Medication Entry",
+    update: "Update a Medication Entry",
+    empty: "No medication entries found.",
+    columns: [
+      { name: "time", label: "Date" },
+      child,
+      { name: "medication", label: "Medication Name" },
+      { name: "dosage", label: "Dosage" },
+      { name: "next_dose_interval", label: "Next Dose Interval" },
+      tags,
+    ],
   },
   {
     path: "notes",

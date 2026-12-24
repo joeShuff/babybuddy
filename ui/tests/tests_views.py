@@ -377,6 +377,18 @@ class FormTestCase(UiTestCase):
         sleep = models.Sleep.objects.order_by("-start").first()
         self.assertIs(self.get("/api/sleep/")["rows"][0]["nap"], sleep.nap)
 
+    def test_medication_dosage(self):
+        models.Medication.objects.create(
+            child=self.child,
+            name="Ibuprofen",
+            dosage=2.5,
+            dosage_unit="ml",
+            time=timezone.now(),
+        )
+        row = self.get("/api/medication/")["rows"][0]
+        self.assertEqual(row["medication"], "Ibuprofen")
+        self.assertTrue(row["dosage"].startswith("2.5 "))
+
 
 class HomeAssistantTestCase(UiTestCase):
     headers = {
