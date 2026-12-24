@@ -227,6 +227,8 @@ class JsonFormMixin(JsonMixin):
             "form": serialize_form(self.request, context["form"]),
             "object": str(instance) if instance else None,
         }
+        if isinstance(instance, models.Tag):
+            payload["items"] = getattr(instance, "core_tagged_items__count", 0)
         return payload
 
 
@@ -291,10 +293,44 @@ def _timer_payload(view, context):
     }
 
 
+# The number of tagged items, by the front end path of the list.
+TAGGED = {
+    "measurements": {
+        "bmi": "bmi",
+        "head-circumference": "headcircumference",
+        "height": "height",
+        "temperature": "temperature",
+        "weight": "weight",
+    },
+    "activities": {
+        "changes": "diaperchange",
+        "feedings": "feeding",
+        "pumping": "pumping",
+        "sleep": "sleep",
+        "tummy-time": "tummytime",
+    },
+}
+
+
+def _tag_payload(view, context):
+    tag = view.object
+    return {
+        "tag": {"id": tag.pk, "slug": tag.slug, **serialize_tags([tag])[0]},
+        **{
+            group: [
+                {"path": f"/{path}/", "count": getattr(tag, f"{name}__count")}
+                for path, name in items.items()
+            ]
+            for group, items in TAGGED.items()
+        },
+    }
+
+
 PAYLOADS = {
     core_views.ChildDetail: _child_payload,
     core_views.Timeline: _timeline_payload,
     core_views.TimerDetail: _timer_payload,
+    core_views.TagAdminDetail: _tag_payload,
     dashboard_views.Dashboard: _dashboard_payload,
     dashboard_views.ChildDashboard: _child_dashboard_payload,
     reports_views.ChildReportList: lambda view, context: {

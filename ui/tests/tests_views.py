@@ -477,6 +477,19 @@ class TimerTestCase(UiTestCase):
         self.get(path, status=404)
 
 
+class TagTestCase(UiTestCase):
+    def test_tag(self):
+        models.Feeding.objects.first().tags.set(["counted"])
+        tag = models.Tag.objects.get(name="counted")
+        data = self.get(f"/api/tags/{tag.slug}/")
+        self.assertEqual(data["tag"]["name"], "counted")
+        counts = {item["path"]: item["count"] for item in data["activities"]}
+        self.assertEqual(counts["/feedings/"], 1)
+        self.assertEqual(self.get(f"/api/tags/{tag.slug}/delete/")["items"], 1)
+        names = [row["name"] for row in self.get("/api/tags/")["rows"]]
+        self.assertIn("counted", names)
+
+
 class HomeAssistantTestCase(UiTestCase):
     headers = {
         "X-Ingress-Path": "/magic/sub/url",

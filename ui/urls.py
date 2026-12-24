@@ -61,6 +61,11 @@ page_patterns = [
     path("timers/<int:pk>/", views.json_view(core_views.TimerDetail)),
     path("timers/<int:pk>/edit/", views.json_view(core_views.TimerUpdate)),
     path("timers/<int:pk>/delete/", views.json_view(core_views.TimerDelete)),
+    path("tags/", views.json_view(core_views.TagAdminList)),
+    path("tags/add/", views.json_view(core_views.TagAdminAdd)),
+    path("tags/<str:slug>/", views.json_view(core_views.TagAdminDetail)),
+    path("tags/<str:slug>/edit", views.json_view(core_views.TagAdminUpdate)),
+    path("tags/<str:slug>/delete/", views.json_view(core_views.TagAdminDelete)),
 ]
 
 urlpatterns = [

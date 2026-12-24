@@ -16,6 +16,7 @@ import {
   PageHeader,
   PageState,
   PreviousIcon,
+  Swatch,
   Tags,
   TypeIcon,
 } from "../components/ui";
@@ -50,6 +51,13 @@ function Cell({ column, row }: { column: Column; row: any }) {
         <span className="facts">
           {row.wet && <span>{t("Wet")}</span>}
           {row.solid && <span>{t("Solid")}</span>}
+        </span>
+      );
+    case "color":
+      return (
+        <span className="tag">
+          <Swatch color={value} />
+          {value}
         </span>
       );
     case "image":

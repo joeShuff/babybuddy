@@ -10,6 +10,7 @@ import {
   ScanFace,
   Smile,
   StickyNote,
+  Tag,
   Thermometer,
   Timer,
   Utensils,
@@ -19,7 +20,7 @@ import {
 /**
  * How the value of a column is shown. The values are formatted by the server.
  */
-type ColumnType = "child" | "contents" | "flag" | "image" | "tags";
+type ColumnType = "child" | "contents" | "flag" | "image" | "color" | "tags";
 
 export interface Column {
   name: string;
@@ -69,6 +70,7 @@ export const icons: Record<string, LucideIcon> = {
   pumping: Beaker,
   sleep: Moon,
   statistics: Activity,
+  tag: Tag,
   temperature: Thermometer,
   timer: Timer,
   tummytime: Smile,
@@ -317,6 +319,24 @@ export const resources: Resource[] = [
       { name: "name", label: "Name" },
       child,
       { name: "user", label: "User" },
+    ],
+  },
+  {
+    path: "tags",
+    model: "tag",
+    icon: icons.tag,
+    title: "Tags",
+    singular: "Tag",
+    add: "Add a Tag",
+    update: "Update a Tag",
+    empty: "No tags found.",
+    key: "slug",
+    editPath: "edit",
+    columns: [
+      { name: "name", label: "Name" },
+      { name: "color", label: "Color", type: "color" },
+      { name: "items", label: "Items Tagged" },
+      { name: "last_used", label: "Last Used" },
     ],
   },
 ];
