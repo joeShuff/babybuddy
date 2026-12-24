@@ -156,6 +156,16 @@ export const resources: Resource[] = [
     title: "Pumping",
     singular: "Pumping",
     add: "Add a Pumping Entry",
+    update: "Update a Pumping Entry",
+    empty: "No pumping entries found.",
+    columns: [
+      { name: "start", label: "Date" },
+      child,
+      { name: "amount", label: "Amount" },
+      duration,
+      previous,
+      tags,
+    ],
   },
   {
     path: "medication",
