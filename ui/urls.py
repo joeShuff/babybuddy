@@ -76,6 +76,10 @@ page_patterns = [
     path("users/<int:pk>/unlock/", views.json_view(babybuddy_views.UserUnlock)),
     path("users/<int:pk>/delete/", views.json_view(babybuddy_views.UserDelete)),
     path("settings/", views.SiteSettings.as_view()),
+    path("welcome/", views.json_view(babybuddy_views.Welcome)),
+    path("login/", views.Login.as_view()),
+    path("reset/", views.PasswordReset.as_view()),
+    path("reset/<uidb64>/<token>/", views.PasswordResetConfirm.as_view()),
 ]
 
 urlpatterns = [

@@ -1743,6 +1743,34 @@ code {
   height: 16rem;
 }
 
+.account {
+  display: grid;
+  align-content: center;
+  gap: var(--space-lg);
+  max-width: 26rem;
+  min-height: 100dvh;
+  padding-block: var(--space-xl);
+}
+
+.account .entry-form .button {
+  width: 100%;
+}
+
+.account > a:not(.button) {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--hit);
+}
+
+.account .button.quiet {
+  padding: 0;
+}
+
+.welcome > * + * {
+  margin-top: var(--space-lg);
+}
+
 .wide-only {
   display: none;
 }

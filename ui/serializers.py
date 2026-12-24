@@ -38,7 +38,7 @@ def client_path(url):
     paths of the Django pages, without any script or API prefix.
     """
     api_root = reverse("ui:api-root")
-    for prefix in (api_root, get_script_prefix()):
+    for prefix in (api_root, reverse("ui:app"), get_script_prefix()):
         if url.startswith(prefix):
             return "/" + url[len(prefix) :]
     return url

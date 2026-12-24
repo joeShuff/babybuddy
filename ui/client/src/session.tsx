@@ -41,8 +41,22 @@ export const REFRESH = "babybuddy:refresh";
 
 let toastId = 0;
 
+/** On the pages for people who are not signed in. */
+const signedOut: Session | undefined = config.csrf
+  ? {
+      csrf: config.csrf,
+      user: { name: "", is_staff: false },
+      permissions: [],
+      children: [],
+      timers: [],
+      refresh: null,
+      version: "",
+    }
+  : undefined;
+if (config.csrf) setCsrfToken(config.csrf);
+
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session>();
+  const [session, setSession] = useState(signedOut);
   const [failed, setFailed] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
@@ -63,6 +77,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const refresh = useCallback(async () => {
+    if (signedOut) return;
     try {
       const result = await request(`${config.base}session/`);
       if (result.status !== 200) throw new Error();
@@ -202,6 +217,15 @@ export function useSubmit() {
             {
               level: "error",
               text: result.data.detail || t("Permission Denied"),
+            },
+          ]);
+        } else if (result.status === 429) {
+          notify([
+            {
+              level: "error",
+              text: t(
+                "Account locked: too many login attempts. Please try again later.",
+              ),
             },
           ]);
         } else if (!result.errors && result.status !== 401) {

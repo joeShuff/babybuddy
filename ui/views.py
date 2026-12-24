@@ -16,6 +16,12 @@ from django.contrib.auth import (
     get_user_model,
     update_session_auth_hash,
 )
+from django.contrib.auth.views import (
+    LoginView,
+    PasswordResetConfirmView,
+    PasswordResetView,
+    redirect_to_login,
+)
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.middleware.csrf import get_token
@@ -64,8 +70,11 @@ from .serializers import (
     time_ago,
 )
 
+# The first part of the path of the pages for people who are not signed in.
+PUBLIC = ("login", "reset")
 
-class App(LoginRequiredMixin, TemplateView):
+
+class App(TemplateView):
     """
     The page that loads the React app. Pages it does not have yet are opened in
     the classic UI.
@@ -76,6 +85,11 @@ class App(LoginRequiredMixin, TemplateView):
     def get(self, request, *args, path="", **kwargs):
         if path and not has_page(f"/{path}"):
             return redirect(with_query(request, get_script_prefix() + path.lstrip("/")))
+        self.is_public = path.split("/")[0] in PUBLIC
+        if not self.is_public and not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
+        if path == "login/" and request.user.is_authenticated:
+            return redirect("ui:app")
         return super().get(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -86,6 +100,8 @@ class App(LoginRequiredMixin, TemplateView):
                 "base": reverse("ui:app"),
                 "api": reverse("ui:api-root"),
                 "locale": get_current_locale(),
+                # Other pages get the token with the session.
+                "csrf": get_token(self.request) if self.is_public else None,
             },
             catalog_version=version_string(),
             **kwargs,
@@ -442,6 +458,23 @@ class Session(JsonMixin, LoginRequiredMixin, View):
         ]
         names += ["admin.add_user", "admin.change_user", "admin.delete_user"]
         return [name for name in names if user.has_perm(name)]
+
+
+class Login(JsonFormMixin, LoginView):
+    pass
+
+
+class PasswordReset(JsonFormMixin, PasswordResetView):
+    success_url = reverse_lazy("babybuddy:password_reset_done")
+
+
+class PasswordResetConfirm(JsonFormMixin, PasswordResetConfirmView):
+    success_url = reverse_lazy("babybuddy:password_reset_complete")
+
+    def get_payload(self, context):
+        if not context["validlink"]:
+            return {"form": None, "object": None}
+        return super().get_payload(context)
 
 
 class UserPassword(JsonFormMixin, LoginRequiredMixin, FormView):

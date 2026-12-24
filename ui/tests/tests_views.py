@@ -7,8 +7,9 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.management import call_command
+from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import clear_script_prefix, set_script_prefix
 from django.utils import timezone
 
@@ -75,10 +76,6 @@ class SwitchTestCase(UiTestCase):
         self.assertRedirects(
             self.client.get(f"{self.dashboard}?a=1"), f"/ui{self.dashboard}?a=1"
         )
-        # Not replaced yet.
-        page = self.client.get("/welcome/")
-        self.assertContains(page, "Back to the classic UI")
-        self.assertNotContains(page, "Try the new UI")
 
     def test_missing_page_opens_in_the_classic_ui(self):
         for path in ("admin/?page=1", "nothing/here/"):
@@ -240,7 +237,11 @@ class PageTestCase(UiTestCase):
         return "/" + re.sub(r"<(\w+:)?slug>", slug, pattern)
 
     def get_paths(self):
-        return [self.fill(str(page.pattern)) for page in page_patterns]
+        return [
+            self.fill(str(page.pattern))
+            for page in page_patterns
+            if not str(page.pattern).startswith(("login", "reset"))
+        ]
 
     def test_every_page(self):
         for path in self.get_paths():
@@ -570,6 +571,63 @@ class SettingsTestCase(UiTestCase):
         data = {name: "07:00:00" if "nap_start" in name else "on" for name in names}
         self.assertIn("redirect", self.post("/api/settings/", data))
         self.assertTrue(models.Sleep.settings.nap_start_min.hour == 7)
+
+
+class AccountTestCase(UiTestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.logout()
+        self.switch("new")
+
+    def test_login_and_logout(self):
+        # A page of the new UI that was opened when signed out.
+        response = self.client.get(f"/ui{self.dashboard}", follow=True)
+        path, query = response.redirect_chain[-1][0].split("?")
+        self.assertEqual(path, "/ui/login/")
+        self.assertContains(response, "csrf")
+
+        credentials = {"username": "tester", "password": "wrong"}
+        result = self.post(f"/api/login/?{query}", credentials, 422)
+        self.assertIn("__all__", result["errors"])
+        credentials["password"] = "Very-secret-1"
+        result = self.post(f"/api/login/?{query}", credentials)
+        self.assertEqual(result["redirect"], self.dashboard)
+        self.assertRedirects(self.client.get("/ui/login/"), "/ui/")
+
+        response = self.client.post("/logout/", follow=True)
+        self.assertEqual(response.redirect_chain[-1][0], "/ui/login/")
+
+    def test_login_stays_on_this_site(self):
+        credentials = {"username": "tester", "password": "Very-secret-1"}
+        path = "/api/login/?next=https://example.com/"
+        self.assertEqual(self.post(path, credentials)["redirect"], "/")
+
+    @override_settings(AXES_ENABLED=True, AXES_FAILURE_LIMIT=1)
+    def test_lockout(self):
+        self.post(
+            "/api/login/",
+            {"username": "tester", "password": "wrong"},
+            429,
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+
+    def test_password_reset(self):
+        self.user.email = "tester@example.com"
+        self.user.save()
+        self.post("/api/reset/", {"email": self.user.email})
+        path = re.search(r"https?://[^/]+(/reset/\S+)", mail.outbox[0].body)[1]
+        self.assertRedirects(self.client.get(path), f"/ui{path}")
+
+        # The token moves from the URL to the session.
+        path = f"/api{self.get(f'/api{path}')['redirect']}"
+        self.assertIsNotNone(self.get(path)["form"])
+        password = "Another-secret-2"
+        data = {"new_password1": password, "new_password2": "different"}
+        self.post(path, data, status=422)
+        self.post(path, {**data, "new_password2": password})
+        self.assertTrue(self.client.login(username="tester", password=password))
+        self.client.logout()
+        self.assertIsNone(self.get("/api/reset/a/b/")["form"])
 
 
 class HomeAssistantTestCase(UiTestCase):
