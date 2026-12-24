@@ -1222,6 +1222,11 @@ main {
   font-variant-numeric: tabular-nums;
 }
 
+.list .avatar {
+  margin-inline-end: var(--space-sm);
+  vertical-align: middle;
+}
+
 .list .facts {
   color: inherit;
 }

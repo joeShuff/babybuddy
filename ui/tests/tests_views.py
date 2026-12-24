@@ -267,9 +267,6 @@ class PageTestCase(UiTestCase):
         self.assertIsNotNone(self.get(f"{base}?date=2020-01-01")["next"])
         self.assertIsNotNone(self.get("/api/timeline/?date=2020-01-01")["next"])
 
-    def test_adding_a_child_is_not_the_page_of_a_child(self):
-        self.assertEqual(self.client.get("/ui/children/add/").url, "/children/add/")
-
     def test_list(self):
         data = self.get("/api/feedings/?page=1")
         feeding = models.Feeding.objects.order_by("-start").first()
@@ -413,6 +410,26 @@ class FormTestCase(UiTestCase):
         )
         self.assertIn("/media/", row["image"]["url"])
         self.assertIn("/media/", row["image"]["thumbnail"])
+
+    def test_child_with_picture(self):
+        self.post(
+            "/api/children/add/",
+            {
+                "first_name": "With",
+                "last_name": "Picture",
+                "birth_date": "2024-01-01",
+                "picture": SimpleUploadedFile("a.gif", self.GIF, "image/gif"),
+            },
+        )
+        child = models.Child.objects.get(first_name="With")
+        self.addCleanup(child.picture.delete, save=False)
+        picture = self.get(f"/api/children/{child.slug}/")["child"]["picture"]
+        self.assertIn("/media/", picture)
+
+        path = f"/api/children/{child.slug}/delete/"
+        self.post(path, {"confirm_name": "Someone Else"}, status=422)
+        self.post(path, {"confirm_name": "With Picture"})
+        self.assertFalse(models.Child.objects.filter(pk=child.pk).exists())
 
 
 class TimerTestCase(UiTestCase):

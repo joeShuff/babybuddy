@@ -294,6 +294,14 @@ export const resources: Resource[] = [
     title: "Children",
     singular: "Child",
     add: "Add a Child",
+    empty: "No children found.",
+    key: "slug",
+    editPath: "edit/",
+    columns: [
+      { name: "first_name", label: "First Name" },
+      { name: "last_name", label: "Last Name" },
+      { name: "born", label: "Birth Date" },
+    ],
   },
   {
     path: "timers",

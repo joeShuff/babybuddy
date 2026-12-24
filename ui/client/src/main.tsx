@@ -41,7 +41,6 @@ function Pages() {
         <Route index element={<Navigate to="/dashboard/" replace />} />
         <Route path="dashboard" element={<DashboardPage />} />
         <Route path="timeline" element={<TimelinePage />} />
-        <Route path="children/add" element={<ClassicPage />} />
         <Route path="children/:slug" element={<ChildTimelinePage />} />
         <Route
           path="children/:slug/dashboard"
