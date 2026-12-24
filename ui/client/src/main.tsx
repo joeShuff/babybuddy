@@ -94,6 +94,10 @@ function Pages() {
           element={<SettingsFormPage key="password" title="Change Password" />}
         />
         <Route path="user/add-device" element={<AddDevicePage />} />
+        <Route
+          path="settings"
+          element={<SettingsFormPage key="site" title="Site Settings" />}
+        />
         <Route path="*" element={<ClassicPage />} />
       </Route>
     </Routes>
