@@ -242,6 +242,14 @@ export const resources: Resource[] = [
     title: "Head Circumference",
     singular: "Head Circumference",
     add: "Add a Head Circumference Entry",
+    update: "Update a Head Circumference Entry",
+    empty: "No head circumference entries found.",
+    columns: [
+      { name: "date", label: "Date" },
+      child,
+      { name: "head_circumference", label: "Head Circumference" },
+      tags,
+    ],
   },
   {
     path: "bmi",
