@@ -41,8 +41,8 @@ environment variable to the `[uwsgi]` configuration block.
 ### NGINX
 
 Alter the NGINX `server` configuration to include the desired subdirectory path in the
-app (Baby Buddy root) and media `location` declarations _and_ add a new declaration for
-the static `location`.
+app (Baby Buddy root) `location` declaration _and_ add a new declaration for the static
+`location`.
 
 ```diff
 -    location / {
@@ -53,9 +53,4 @@ the static `location`.
 +    location /babybuddy/static {
 +        alias /var/www/babybuddy/public/static;
 +    }
-```
-
-```diff
--    location /media {
-+    location /babybuddy/media {
 ```

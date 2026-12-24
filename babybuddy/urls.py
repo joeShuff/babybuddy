@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
-from django.conf.urls.static import static
-from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path, reverse_lazy
 
 from . import views
+from .media import MediaView
 
 app_patterns = [
     path("login/", auth_views.LoginView.as_view(), name="login"),
@@ -49,6 +48,7 @@ app_patterns = [
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("media/<path:path>", MediaView.as_view(), name="media"),
     path("", include("api.urls", namespace="api")),
     path("", include((app_patterns, "babybuddy"), namespace="babybuddy")),
     path("user/lang", include("django.conf.urls.i18n")),
@@ -57,6 +57,3 @@ urlpatterns = [
     path("", include("reports.urls", namespace="reports")),
     path("ui/", include("ui.urls", namespace="ui")),
 ]
-
-if settings.DEBUG:  # pragma: no cover
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

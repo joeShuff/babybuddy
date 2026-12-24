@@ -1,5 +1,15 @@
 # Storage
 
+## Who can see uploaded pictures
+
+Baby Buddy serves uploaded pictures itself, under `/media/`. A picture is only shown
+to a signed in user (or an API token) with permission to view the child or note it
+belongs to.
+
+A web server in front of Baby Buddy that serves `/media/` directly skips this check:
+anyone who has the link to a picture can open it. Remove that `location` to use the
+check. Pictures stored in AWS S3 are not affected, because they load from the bucket.
+
 ## `ALLOW_UPLOADS`
 
 _Default:_ `True`

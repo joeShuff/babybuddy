@@ -142,6 +142,11 @@ class HomeAssistant:
         self.get_response = get_response
         self.home_assistant_support_enabled = settings.ENABLE_HOME_ASSISTANT_SUPPORT
         self.original_script_prefix = get_script_prefix()
+        if self.home_assistant_support_enabled:
+            # Django adds the script prefix to MEDIA_URL on first use and then
+            # keeps the result. Use it now, or a first request through ingress
+            # would leave the ingress path in every picture URL.
+            settings.MEDIA_URL
 
     def __call__(self, request: HttpRequest):
         if self.home_assistant_support_enabled:
@@ -192,7 +197,7 @@ class HomeAssistant:
                     "be incorrect."
                 )
             elif isinstance(response, HttpResponse):
-                if response["Content-Type"].lower().startswith("text/html"):
+                if response.get("Content-Type", "").lower().startswith("text/html"):
                     # Filter /static and /media URLs, I did not find a better
                     # way that would be compatible with external third-party apps.
                     content = response.content.decode()
