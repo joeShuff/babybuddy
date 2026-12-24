@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.management import call_command
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase
 from django.urls import clear_script_prefix, set_script_prefix
 from django.utils import timezone
@@ -388,6 +389,30 @@ class FormTestCase(UiTestCase):
         row = self.get("/api/medication/")["rows"][0]
         self.assertEqual(row["medication"], "Ibuprofen")
         self.assertTrue(row["dosage"].startswith("2.5 "))
+
+    GIF = (
+        b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff!\xf9\x04"
+        b"\x00\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D"
+        b"\x01\x00;"
+    )
+
+    def test_note_with_image(self):
+        self.post(
+            "/api/notes/add/",
+            {
+                "child": self.child.pk,
+                "note": "With an image",
+                "time": self.now(minutes=1),
+                "image": SimpleUploadedFile("a.gif", self.GIF, "image/gif"),
+            },
+        )
+        note = models.Note.objects.get(note="With an image")
+        self.addCleanup(note.image.delete, save=False)
+        row = next(
+            row for row in self.get("/api/notes/")["rows"] if row["id"] == note.pk
+        )
+        self.assertIn("/media/", row["image"]["url"])
+        self.assertIn("/media/", row["image"]["thumbnail"])
 
 
 class HomeAssistantTestCase(UiTestCase):

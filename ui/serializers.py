@@ -101,6 +101,15 @@ def _serialize_field_value(request, instance, field):
         if isinstance(value, models.Child):
             return {"name": str(value), "slug": value.slug}
         return str(value) if value else ""
+    if isinstance(field, db_models.ImageField):
+        return (
+            {
+                "url": file_url(request, value.url),
+                "thumbnail": thumbnail(request, value, 160),
+            }
+            if value
+            else None
+        )
     if field.choices:
         return str(getattr(instance, f"get_{field.name}_display")())
     if value is None or isinstance(value, bool):

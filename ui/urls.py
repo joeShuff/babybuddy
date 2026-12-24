@@ -41,6 +41,7 @@ page_patterns = [
     *entry_pages("tummy-time", "TummyTime"),
     *entry_pages("pumping", "Pumping"),
     *entry_pages("medication", "Medication"),
+    *entry_pages("notes", "Note"),
 ]
 
 urlpatterns = [
