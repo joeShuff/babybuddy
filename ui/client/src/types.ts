@@ -14,6 +14,30 @@ export interface Timer {
   elapsed: number;
 }
 
+export interface Tag {
+  name: string;
+  color: string;
+}
+
+export interface TimelineEvent {
+  type: string;
+  event: string;
+  details: string[];
+  time: string;
+  since: string;
+  duration?: string;
+  since_previous?: string;
+  edit_path: string;
+  tags: Tag[];
+}
+
+export interface Timeline {
+  date_text: string;
+  previous: string;
+  next: string | null;
+  events: TimelineEvent[];
+}
+
 export interface Session {
   csrf: string;
   user: { name: string; is_staff: boolean };

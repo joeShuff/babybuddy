@@ -11,6 +11,7 @@ from django.urls import clear_script_prefix, set_script_prefix
 from django.utils import timezone
 
 from core import models
+from ui.urls import page_patterns
 
 
 class UiTestCase(TestCase):
@@ -60,18 +61,18 @@ class SwitchTestCase(UiTestCase):
             self.client.get(f"{self.dashboard}?a=1"), f"/ui{self.dashboard}?a=1"
         )
         # Not replaced yet.
-        page = self.client.get("/feedings/")
+        page = self.client.get("/welcome/")
         self.assertContains(page, "Back to the classic UI")
         self.assertNotContains(page, "Try the new UI")
 
     def test_missing_page_opens_in_the_classic_ui(self):
-        for path in ("feedings/?page=1", "timers/add/", "nothing/here/"):
+        for path in ("admin/?page=1", "nothing/here/"):
             with self.subTest(path=path):
                 response = self.client.get(f"/ui/{path}")
                 self.assertEqual(response.url, f"/{path}")
 
     def test_switch_on_missing_page_opens_the_dashboard(self):
-        self.assertEqual(self.switch("new", "/feedings/?page=1").url, "/ui/")
+        self.assertEqual(self.switch("new", "/admin/?page=1").url, "/ui/")
         self.assertEqual(self.switch("new", "/session/").url, "/ui/")
 
     def test_stays_on_this_site(self):
@@ -96,8 +97,7 @@ class AppTestCase(UiTestCase):
         self.client.logout()
         response = self.client.get("/ui/dashboard/")
         self.assertRedirects(response, "/login/?next=/ui/dashboard/")
-        for path in ("/session/", "/api/dashboard/", f"/api{self.dashboard}"):
-            self.assertEqual(self.get(path, status=401), {"messages": []})
+        self.get("/session/", status=401)
 
     def test_language(self):
         self.user.settings.language = "ar"
@@ -173,7 +173,7 @@ class DashboardTestCase(UiTestCase):
 
     def test_not_found(self):
         self.get("/api/children/nobody/dashboard/", status=404)
-        self.get("/api/feedings/", status=404)
+        self.get("/api/nothing/", status=404)
 
     def test_read_only(self):
         self.client.force_login(self.create_user("reader", "READ_ONLY_GROUP_NAME"))
@@ -187,6 +187,75 @@ class DashboardTestCase(UiTestCase):
         types = [card["type"] for card in self.get(f"/api{self.dashboard}")["cards"]]
         self.assertIn("feeding", types)
         self.assertNotIn("pumping", types)
+
+
+class PageTestCase(UiTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        models.Timer.objects.create(user=cls.user, start=timezone.now())
+
+    def fill(self, pattern):
+        """
+        Get a path that exists for the pattern of a page.
+        """
+        for prefix, model in {
+            "bmi": models.BMI,
+            "changes": models.DiaperChange,
+            "feedings": models.Feeding,
+            "head-circumference": models.HeadCircumference,
+            "height": models.Height,
+            "medication": models.Medication,
+            "notes": models.Note,
+            "pumping": models.Pumping,
+            "sleep": models.Sleep,
+            "temperature": models.Temperature,
+            "timers": models.Timer,
+            "tummy-time": models.TummyTime,
+            "users": get_user_model(),
+            "weight": models.Weight,
+        }.items():
+            if pattern.startswith(prefix):
+                pattern = pattern.replace("<int:pk>", str(model.objects.first().pk))
+        slug = (
+            models.Tag.objects.first().slug
+            if pattern.startswith("tags")
+            else self.child.slug
+        )
+        return "/" + re.sub(r"<(\w+:)?slug>", slug, pattern)
+
+    def get_paths(self):
+        return [self.fill(str(page.pattern)) for page in page_patterns]
+
+    def test_every_page(self):
+        for path in self.get_paths():
+            with self.subTest(path=path):
+                self.assertNotIn("<", path)
+                self.assertContains(self.client.get(f"/ui{path}"), '<div id="root"')
+                self.get(f"/api{path}")
+
+    def test_every_page_is_private(self):
+        self.client.logout()
+        for path in self.get_paths():
+            with self.subTest(path=path):
+                self.assertIn("/login/", self.client.get(f"/ui{path}").url)
+                self.assertEqual(self.get(f"/api{path}", 401), {"messages": []})
+
+    def test_timeline(self):
+        base = f"/api/children/{self.child.slug}/"
+        change = models.DiaperChange.objects.filter(child=self.child).latest("time")
+        change.time = timezone.now()
+        change.save()
+        data = self.get(base)
+        self.assertEqual(data["child"]["name"], str(self.child))
+        self.assertIsNone(data["next"])
+        paths = [event["edit_path"] for event in data["events"]]
+        self.assertIn(f"/changes/{change.pk}/", paths)
+        self.assertIsNotNone(self.get(f"{base}?date=2020-01-01")["next"])
+        self.assertIsNotNone(self.get("/api/timeline/?date=2020-01-01")["next"])
+
+    def test_adding_a_child_is_not_the_page_of_a_child(self):
+        self.assertEqual(self.client.get("/ui/children/add/").url, "/children/add/")
 
 
 class HomeAssistantTestCase(UiTestCase):
@@ -208,8 +277,8 @@ class HomeAssistantTestCase(UiTestCase):
         picture = self.get("/session/", headers=self.headers)["children"][0]["picture"]
         self.assertTrue(picture.startswith("/magic/sub/url/"), picture)
 
-        response = self.client.get("/ui/feedings/", headers=self.headers)
-        self.assertEqual(response.url, "/magic/sub/url/feedings/")
+        response = self.client.get("/ui/nothing/", headers=self.headers)
+        self.assertEqual(response.url, "/magic/sub/url/nothing/")
         self.switch("new")
         response = self.client.get(self.dashboard, headers=self.headers)
         self.assertEqual(response.url, f"/magic/sub/url/ui{self.dashboard}")

@@ -11,10 +11,29 @@ import {
 import { t } from "../i18n";
 import { icons } from "../resources";
 import { useSession, type Loaded } from "../session";
+import type { Tag } from "../types";
 
 export function TypeIcon({ type, size = 20 }: { type: string; size?: number }) {
   const Icon = icons[type] ?? icons.statistics;
   return <Icon className="type-icon" size={size} aria-hidden="true" />;
+}
+
+export function Tags({ tags }: { tags: Tag[] }) {
+  return (
+    <span className="tags">
+      {tags.map((tag) => (
+        <span key={tag.name} className="tag">
+          <Swatch color={tag.color} />
+          {tag.name}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** The color a person chose for a tag. */
+export function Swatch({ color }: { color?: string }) {
+  return <i className="swatch" style={{ backgroundColor: color }} />;
 }
 
 export function useTitle(title?: string | null) {

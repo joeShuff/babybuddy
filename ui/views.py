@@ -22,14 +22,25 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.views.generic.base import TemplateView, View
 
+
 from babybuddy.mixins import LoginRequiredMixin
-from babybuddy.templatetags.babybuddy import version_string
+from babybuddy.templatetags.babybuddy import (
+    version_string,
+)
 from core import models
+from core import views as core_views
 from dashboard import views as dashboard_views
 
 from . import cards
 from .pages import COOKIE_NAME, NEW, has_page, with_query
-from .serializers import client_path, serialize_child
+from .serializers import (
+    client_path,
+    format_date,
+    format_time,
+    serialize_child,
+    serialize_tags,
+    time_ago,
+)
 
 
 class App(LoginRequiredMixin, TemplateView):
@@ -174,6 +185,34 @@ class DetailMixin(JsonMixin):
         return self.payload(self, context)
 
 
+def _timeline_payload(view, context):
+    return {
+        "date_text": format_date(context["date"].date()),
+        "previous": context["date_previous"].date().isoformat(),
+        "next": (
+            context["date_next"].date().isoformat() if "date_next" in context else None
+        ),
+        "events": [
+            {
+                "type": event["model_name"],
+                "event": event.get("event", ""),
+                "details": event.get("details", []),
+                "time": format_time(event["time"]),
+                "since": time_ago(event["time"]),
+                "duration": event.get("duration"),
+                "since_previous": event.get("time_since_prev"),
+                "edit_path": client_path(event["edit_link"]),
+                "tags": serialize_tags(event["tags"]),
+            }
+            for event in context["timeline_objects"]
+        ],
+    }
+
+
+def _child_payload(view, context):
+    return {"child": view.child_payload(), **_timeline_payload(view, context)}
+
+
 def _dashboard_payload(view, context):
     return {
         "children": [
@@ -192,6 +231,8 @@ def _child_dashboard_payload(view, context):
 
 
 PAYLOADS = {
+    core_views.ChildDetail: _child_payload,
+    core_views.Timeline: _timeline_payload,
     dashboard_views.Dashboard: _dashboard_payload,
     dashboard_views.ChildDashboard: _child_dashboard_payload,
 }

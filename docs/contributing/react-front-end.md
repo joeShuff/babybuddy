@@ -18,7 +18,8 @@ All of it is in the `ui` Django app:
 - `ui/urls.py` lists the pages that are replaced, in `page_patterns`.
 - `ui/views.py` serves the app, and the data for each page at `/ui/api/`. The
   data views extend the views of the Django pages, so permissions and queries are
-  shared. They are only for this front end and can change at any time. Use the
+  shared.
+  They are only for this front end and can change at any time. Use the
   [API](../api.md) for anything else.
 - `ui/serializers.py` and `ui/cards.py` prepare that data.
 

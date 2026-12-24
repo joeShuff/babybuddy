@@ -20,6 +20,7 @@ and change it on purpose.
 - **The accent** is one amber light. It is for the main action, the current tab,
   what is running now and the selected day. Kinds of entries do not have colors,
   they have icons.
+- **Tags** have the color a person chose, only in a dot next to the name.
 - **Display** is Instrument Sans at 400, for page titles and figures, and at 500
   for small titles. **Body** is Figtree at 400 and 500.
 
