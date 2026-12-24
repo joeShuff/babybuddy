@@ -5,13 +5,40 @@ export interface Child {
   picture: string;
   born: string;
   age: string;
+  /** Only in the session. */
+  habits?: Habits;
+}
+
+export interface Medication {
+  id: number;
+  name: string;
+  dosage: string;
+  since: string;
+  /** When the next dose can be given, while it is too soon. */
+  next: string | null;
+}
+
+/** The usual entries of a child, to offer again. */
+export interface Habits {
+  /** The models with any entries, of those that not everyone needs. */
+  used: string[];
+  feeding: {
+    breast: boolean;
+    bottle: { id: number; type: string; amount: string } | null;
+  };
+  medications: Medication[];
 }
 
 export interface Timer {
   id: number;
   title: string;
   name: string;
-  child: { name: string; slug: string } | null;
+  /** The name as it was entered, if it was. */
+  label: string;
+  start: string;
+  /** What the timer is for, if its name says so. */
+  kind: string | null;
+  child: { id: number; name: string; slug: string } | null;
   user: string;
   started_at?: string;
   started: string;
@@ -94,6 +121,8 @@ export interface Card {
   path?: string;
   edit_path?: string;
   headline?: string | null;
+  /** When it last happened. */
+  at?: string;
   subtitle?: string;
   lines?: string[];
   badge?: string;

@@ -14,7 +14,8 @@ from core.templatetags.datetime import datetime_short
 from core.templatetags.duration import dayssince, deltasince, duration_string
 from dashboard.templatetags import cards
 
-from .serializers import format_number, format_time
+from .quick import timer_kind
+from .serializers import format_number, format_time, short_duration
 
 
 def _ago(value):
@@ -38,6 +39,7 @@ def _last(data, key, title, path, when, times, lines):
         card.update(
             {
                 "headline": _ago(when(instance)),
+                "at": when(instance).isoformat(),
                 "subtitle": times(instance),
                 "lines": [line for line in lines(instance) if line],
             }
@@ -106,7 +108,7 @@ def _sleep_last(context, child):
         "/sleep/",
         lambda sleep: sleep.end,
         lambda sleep: format_time(sleep.end),
-        lambda sleep: [duration_string(sleep.duration)],
+        lambda sleep: [short_duration(sleep.duration)],
     )
 
 
@@ -303,7 +305,7 @@ def _sleep_naps_day(context, child):
             if count
             else None
         ),
-        "lines": [duration_string(data["total"])] if data["total"] else [],
+        "lines": [short_duration(data["total"])] if data["total"] else [],
     }
 
 
@@ -313,7 +315,7 @@ def _tummytime_day(context, child):
         "kind": "list",
         "title": _("Today's Tummy Time"),
         "path": "/tummy-time/",
-        "headline": duration_string(data["stats"]["total"]) or None,
+        "headline": short_duration(data["stats"]["total"]) or None,
         "lines": [
             _("%(duration)s at %(end)s")
             % {
@@ -357,8 +359,16 @@ def serialize_timer(timer):
         "id": timer.pk,
         "title": str(timer.title_with_child),
         "name": str(timer),
+        # To start it again when stopping it is undone.
+        "label": timer.name or "",
+        "start": timer.start.isoformat(),
+        "kind": timer_kind(timer),
         "child": (
-            {"name": str(timer.child), "slug": timer.child.slug}
+            {
+                "id": timer.child_id,
+                "name": str(timer.child),
+                "slug": timer.child.slug,
+            }
             if timer.child
             else None
         ),

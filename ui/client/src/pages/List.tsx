@@ -19,9 +19,10 @@ import {
   Swatch,
   Tags,
   TypeIcon,
+  useMedia,
 } from "../components/ui";
 import { t } from "../i18n";
-import { permission, type Column, type Resource } from "../resources";
+import { isEntry, permission, type Column, type Resource } from "../resources";
 import { useData, useSession } from "../session";
 import type { Field } from "../types";
 
@@ -73,7 +74,7 @@ function Cell({ column, row }: { column: Column; row: any }) {
   }
 }
 
-/** Whether a cell is left out on a small screen. */
+/** Whether there is nothing to show. */
 function isEmpty(column: Column, row: any) {
   if (column.type === "contents") return !row.wet && !row.solid;
   const value = row[column.name];
@@ -167,9 +168,73 @@ function Pagination({ page, pages }: { page: number; pages: number }) {
   );
 }
 
+/** Rows of a few facts each. With one tap to change an entry. */
+function Rows({
+  resource,
+  columns,
+  rows,
+  pathOf,
+}: {
+  resource: Resource;
+  columns: Column[];
+  rows: any[];
+  pathOf: (row: any) => string | undefined;
+}) {
+  const [title, ...facts] = columns;
+  return (
+    <ul className="rows">
+      {rows.map((row) => {
+        const path = pathOf(row);
+        const heading = (
+          <>
+            {row.picture && (
+              <img className="avatar small" src={row.picture} alt="" />
+            )}
+            <Cell column={title} row={row} />
+          </>
+        );
+        return (
+          <li key={row.id}>
+            <p className="row-title">
+              {path ? <Link to={path}>{heading}</Link> : heading}
+            </p>
+            <div className="facts">
+              {facts
+                .filter((column) => !column.minor && !isEmpty(column, row))
+                .map((column) => (
+                  <span key={column.name}>
+                    {column.type === "flag" ? (
+                      t(column.label)
+                    ) : (
+                      <>
+                        {column.labelled && `${t(column.label)} `}
+                        <Cell column={column} row={row} />
+                      </>
+                    )}
+                  </span>
+                ))}
+            </div>
+            {row.notes && <p className="notes">{row.notes}</p>}
+            {resource.path === "users" && path && (
+              <Link
+                className="icon-button"
+                to={path.replace("edit/", "delete/")}
+                aria-label={`${t("Delete")} ${row.name}`}
+              >
+                <Trash2 size={18} />
+              </Link>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function ListPage({ resource }: { resource: Resource }) {
   const { pathname, search } = useLocation();
-  const { can } = useSession();
+  const { can, child } = useSession();
+  const wide = useMedia("(min-width: 75rem)");
   const { data, error, reload } = useData<ListData>(pathname + search);
   const isFiltered = new URLSearchParams(search).has("filtered");
   const [showFilters, setShowFilters] = useState(isFiltered);
@@ -182,6 +247,14 @@ export function ListPage({ resource }: { resource: Resource }) {
   const columns = resource.columns.filter(
     (column) => column.type !== "child" || !data?.unique_child,
   );
+
+  const query = isEntry(resource) && child ? `?child=${child.slug}` : "";
+  /** The page to change an entry, or its own page if it has one. */
+  const pathOf = (row: any) => {
+    const base = `/${resource.path}/${row[resource.key ?? "id"]}/`;
+    if (resource.editPath && resource.path !== "users") return base;
+    return canChange ? base + (resource.editPath ?? "") : undefined;
+  };
 
   return (
     <>
@@ -197,15 +270,18 @@ export function ListPage({ resource }: { resource: Resource }) {
           </button>
         )}
         {canAdd && resource.path === "feedings" && (
-          <Link className="button" to="/feedings/bottle/add/">
+          <Link className="button" to={`/feedings/bottle/add/${query}`}>
             <Plus size={18} aria-hidden="true" />
-            {t("Bottle Feeding")}
+            {t("Bottle")}
           </Link>
         )}
         {canAdd && (
-          <Link className="button primary" to={`/${resource.path}/add/`}>
+          <Link
+            className="button primary"
+            to={`/${resource.path}/add/${query}`}
+          >
             <Plus size={18} aria-hidden="true" />
-            {t(isTimer ? resource.add : resource.singular)}
+            {t("Add")}
           </Link>
         )}
       </PageHeader>
@@ -221,6 +297,13 @@ export function ListPage({ resource }: { resource: Resource }) {
           <TypeIcon type={resource.model} size={32} />
           <p>{t(resource.empty)}</p>
         </div>
+      ) : !wide ? (
+        <Rows
+          resource={resource}
+          columns={columns}
+          rows={data.rows}
+          pathOf={pathOf}
+        />
       ) : (
         <table className="list">
           <thead>
@@ -240,7 +323,7 @@ export function ListPage({ resource }: { resource: Resource }) {
             return (
               <tbody key={row.id}>
                 <tr>
-                  {columns.map((column, index) => {
+                  {columns.map((column) => {
                     const content = <Cell column={column} row={row} />;
                     // Entries with a page of their own link to it.
                     const isLink =
@@ -248,11 +331,7 @@ export function ListPage({ resource }: { resource: Resource }) {
                       ["name", "first_name"].includes(column.name) &&
                       resource.path !== "users";
                     return (
-                      <td
-                        key={column.name}
-                        data-label={index ? t(column.label) : undefined}
-                        data-empty={isEmpty(column, row) ? "" : undefined}
-                      >
+                      <td key={column.name}>
                         {column.name === "first_name" && row.picture && (
                           <img
                             className="avatar small"

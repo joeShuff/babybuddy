@@ -31,7 +31,7 @@ used in Python or a template stays in English.
 ## Design
 
 The design follows the [Hallmark](https://github.com/Nutlope/hallmark) design
-skill, with its Ribbon theme in the night colors. `ui/client/DESIGN.md` describes
+skill, with its Dose theme: light by day, dark when the device is. `ui/client/DESIGN.md` describes
 the system that all pages share, and `ui/client/src/tokens.css` has its colors,
 fonts and sizes.
 
@@ -50,3 +50,21 @@ Always do both. Links to the page, in either front end, then open the new one.
 - A new **field** in a form shows up in both front ends.
 - A new **column** in a list has to be added in `resources.tsx`. Its value comes
   from `serialize_row` in `ui/serializers.py`.
+
+## Quick entries
+
+One tap in the log saves an entry, without its form. This is a normal `POST` to
+the page that adds the entry, at `/ui/api/`, with `?quick=1`. The form still does
+all of the validation. `ui/quick.py` fills in what was not sent:
+
+- the values that the form starts with, such as the time and the only child.
+- with `?timer=<id>`, the start and end of a timer, and what its name says it is
+  for (`TIMER_KINDS`). There is no column for this, so a timer that was given
+  another name in the classic UI is just a timer.
+- with `?like=<id>`, the values of an earlier entry, such as the dose of a
+  medication. Times, notes and pictures are never repeated.
+
+When something is still missing or wrong, the answer is a 422 and the app opens the
+form with the errors. A timer keeps running until its entry is saved.
+
+What the log offers for a child comes from `get_habits` in `ui/quick.py`.

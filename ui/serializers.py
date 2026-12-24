@@ -84,7 +84,18 @@ def time_ago(value, now=None):
 
 
 def format_number(value):
-    return "" if value is None else str(formats.localize(value))
+    if value is None:
+        return ""
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    return str(formats.localize(value))
+
+
+def short_duration(value):
+    """
+    Leave out the seconds, unless there is nothing else.
+    """
+    return duration_string(value, "m") or duration_string(value)
 
 
 def serialize_child(request, child, size=80):
@@ -127,7 +138,7 @@ def _serialize_field_value(request, instance, field):
     if isinstance(field, db_models.DateField):
         return format_date(value)
     if isinstance(field, db_models.DurationField):
-        return duration_string(value)
+        return short_duration(value)
     if isinstance(field, (db_models.FloatField, db_models.IntegerField)):
         return format_number(value)
     return str(value)
@@ -216,6 +227,8 @@ def _field_value(request, bound_field, field_type):
         return str(value.pk)
     if hasattr(value, "isoformat"):
         return value.isoformat()
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
     return str(value)
 
 

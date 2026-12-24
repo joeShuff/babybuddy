@@ -2,6 +2,7 @@
 import datetime
 import json
 import re
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -478,6 +479,175 @@ class TimerTestCase(UiTestCase):
         )
         self.assertEqual(models.Sleep.objects.count(), 1)
         self.get(path, status=404)
+
+
+class QuickTestCase(UiTestCase):
+    """
+    Entries that are saved without filling in a form.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        for model in (
+            models.DiaperChange,
+            models.Feeding,
+            models.Medication,
+            models.Pumping,
+            models.Sleep,
+        ):
+            model.objects.all().delete()
+
+    def start(self, name, **kwargs):
+        return models.Timer.objects.create(
+            child=self.child,
+            user=self.user,
+            name=name,
+            start=timezone.now() - datetime.timedelta(minutes=20),
+            **kwargs,
+        )
+
+    def add(self, path, data=None, status=200, **params):
+        query = {"child": self.child.slug, "quick": 1, **params}
+        return self.post(f"/api/{path}/add/?{urlencode(query)}", data, status)
+
+    def feed(self, minutes, **kwargs):
+        time = timezone.now() - datetime.timedelta(minutes=minutes)
+        return models.Feeding.objects.create(
+            child=self.child, start=time, end=time, **kwargs
+        )
+
+    def habits(self):
+        children = self.get("/session/")["children"]
+        return next(c for c in children if c["slug"] == self.child.slug)["habits"]
+
+    def fields(self, path):
+        return {
+            field["name"]: field["value"]
+            for fieldset in self.get(path)["form"]["fieldsets"]
+            for field in fieldset["fields"]
+        }
+
+    def test_change(self):
+        saved = self.add("changes", {"wet": "on"})["saved"]
+        change = models.DiaperChange.objects.get()
+        self.assertEqual((change.pk, change.child), (saved, self.child))
+        self.assertEqual((change.wet, change.solid), (True, False))
+        self.assertLess(timezone.now() - change.time, datetime.timedelta(minutes=1))
+
+    def test_start_and_stop_timer(self):
+        saved = self.add("timers", {"child": self.child.pk, "name": "Sleep"})["saved"]
+        timer = models.Timer.objects.get(pk=saved)
+        self.assertEqual((timer.child, timer.user), (self.child, self.user))
+        timer.start -= datetime.timedelta(minutes=30)
+        timer.save()
+        self.assertEqual(self.get("/session/")["timers"][0]["kind"], "Sleep")
+
+        self.assertIn("saved", self.add("sleep", timer=timer.pk))
+        sleep = models.Sleep.objects.get()
+        self.assertEqual(sleep.start, timer.start.replace(microsecond=0))
+        self.assertEqual(sleep.duration.total_seconds() // 60, 30)
+        self.assertFalse(models.Timer.objects.filter(pk=timer.pk).exists())
+
+    def test_undo_stop_starts_the_same_timer(self):
+        self.start("Sleep")
+        old = self.get("/session/")["timers"][0]
+        self.add("sleep", timer=old["id"])
+        self.add(
+            "timers",
+            {"child": old["child"]["id"], "name": old["label"], "start": old["start"]},
+        )
+        new = self.get("/session/")["timers"][0]
+        for key in ("start", "label", "kind", "child"):
+            self.assertEqual(new[key], old[key], key)
+
+    def test_timer_kind(self):
+        for name, kind in (
+            ("left BREAST", "Left breast"),
+            ("Tummy Time", "Tummy Time"),
+            ("Walk", None),
+            (None, None),
+        ):
+            timer = self.start(name)
+            self.assertEqual(self.get("/session/")["timers"][0]["kind"], kind)
+            timer.delete()
+
+    def test_breastfeeding_timer(self):
+        self.feed(300, type="fortified breast milk", method="right breast")
+        self.feed(200, type="formula", method="bottle", amount=120)
+        timer = self.start("Left breast")
+        self.add("feedings", timer=timer.pk, method="left breast")
+        feeding = models.Feeding.objects.latest("end")
+        self.assertEqual(
+            (feeding.method, feeding.type, feeding.amount),
+            ("left breast", "fortified breast milk", None),
+        )
+
+    def test_missing_value_keeps_the_timer(self):
+        timer = self.start("Pumping")
+        errors = self.add("pumping", timer=timer.pk, status=422)["errors"]
+        self.assertEqual(list(errors), ["amount"])
+        self.assertTrue(models.Timer.objects.filter(pk=timer.pk).exists())
+
+    def test_bottle_like_the_last(self):
+        old = self.feed(200, type="formula", method="bottle", amount=120, notes="Old")
+        old.tags.set(["night"])
+        self.assertEqual(
+            self.habits()["feeding"],
+            {
+                "breast": False,
+                "bottle": {"id": old.pk, "type": "Formula", "amount": "120"},
+            },
+        )
+        self.add("feedings/bottle", like=old.pk)
+        new = models.Feeding.objects.latest("end")
+        self.assertNotEqual(new.pk, old.pk)
+        self.assertEqual((new.type, new.method, new.amount), ("formula", "bottle", 120))
+        self.assertFalse(new.notes)
+        self.assertEqual(list(new.tags.names()), ["night"])
+
+    def test_medication_like_the_last(self):
+        for hours, name, dosage in (
+            (30, "Calpol", 2),
+            (3, "calpol ", 2.5),
+            (9, "D", 1),
+        ):
+            entry = models.Medication.objects.create(
+                child=self.child,
+                name=name,
+                dosage=dosage,
+                dosage_unit="ml",
+                time=timezone.now() - datetime.timedelta(hours=hours),
+                next_dose_interval=datetime.timedelta(hours=4, minutes=30),
+            )
+        medications = self.habits()["medications"]
+        self.assertEqual([m["dosage"] for m in medications], ["2.5 ML", "1 ML"])
+        self.assertIsNotNone(medications[0]["next"])
+        self.assertIsNone(medications[1]["next"])
+
+        fields = self.fields(f"/api/medication/add/?like={entry.pk}")
+        self.assertEqual(fields["child"], str(self.child.pk))
+        self.assertEqual(fields["name"], "D")
+        self.assertEqual(float(fields["dosage"]), 1)
+        self.assertEqual(fields["dosage_unit"], "ml")
+        self.assertEqual(float(fields["next_dose_interval"]), 4.5)
+        self.assertLess(self.now(minutes=1), fields["time"])
+
+    def test_like_is_ignored_when_it_can_not_be_used(self):
+        for like in ("0", "nope", "-1"):
+            self.assertEqual(
+                self.fields(f"/api/medication/add/?like={like}")["name"], ""
+            )
+
+    def test_forms_start_from_the_last_bottle(self):
+        self.feed(200, type="formula", method="bottle", amount=90)
+        fields = self.fields(f"/api/feedings/bottle/add/?child={self.child.slug}")
+        self.assertEqual((fields["type"], float(fields["amount"])), ("formula", 90))
+
+    def test_needs_permission(self):
+        self.client.force_login(self.create_user("reader", "READ_ONLY_GROUP_NAME"))
+        self.add("changes", {"wet": "on"}, status=403)
+        self.assertFalse(models.DiaperChange.objects.exists())
 
 
 class TagTestCase(UiTestCase):

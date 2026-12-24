@@ -1,4 +1,4 @@
-import { Component, useEffect, type ReactNode } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   ChevronLeft,
@@ -61,6 +61,21 @@ export function Html({
   );
 }
 
+/** Whether a media query matches. */
+export function useMedia(query: string) {
+  const [matches, setMatches] = useState(
+    () => window.matchMedia(query).matches,
+  );
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const update = () => setMatches(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, [query]);
+  return matches;
+}
+
 export function useTitle(title?: string | null) {
   useEffect(() => {
     document.title = title ? `${title} | Baby Buddy` : "Baby Buddy";
@@ -79,15 +94,12 @@ export function PageHeader({
   useTitle(title);
   return (
     <header className="page-header">
-      <div>
-        {back && (
-          <Link className="back" to={back.path}>
-            <ChevronLeft size={16} className="flip" aria-hidden="true" />
-            {back.label}
-          </Link>
-        )}
-        <h1>{title}</h1>
-      </div>
+      {back && (
+        <Link className="icon-button" to={back.path} aria-label={back.label}>
+          <ChevronLeft className="flip" aria-hidden="true" />
+        </Link>
+      )}
+      <h1>{title}</h1>
       {children && <div className="page-actions">{children}</div>}
     </header>
   );
@@ -179,6 +191,18 @@ export function Toasts() {
       {toasts.map((toast) => (
         <div key={toast.id} className="toast" data-level={toast.level}>
           <span>{toast.text}</span>
+          {toast.actions?.map(({ label, run }) => (
+            <button
+              key={label}
+              className="toast-action"
+              onClick={() => {
+                dismiss(toast.id);
+                run();
+              }}
+            >
+              {label}
+            </button>
+          ))}
           <button
             className="icon-button"
             onClick={() => dismiss(toast.id)}

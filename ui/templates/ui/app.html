@@ -18,10 +18,16 @@
         <link rel="stylesheet" href="{% static "babybuddy/ui/app.css" %}" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Baby Buddy" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="application-name" content="Baby Buddy" />
         <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="theme-color" content="#040810" />
+        <meta name="color-scheme" content="light dark" />
+        <meta name="theme-color"
+              content="#faf7f0"
+              media="(prefers-color-scheme: light)" />
+        <meta name="theme-color"
+              content="#080c0a"
+              media="(prefers-color-scheme: dark)" />
         <meta name="viewport"
               content="width=device-width, initial-scale=1, viewport-fit=cover" />
     </head>

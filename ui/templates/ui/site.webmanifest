@@ -17,8 +17,8 @@
   "start_url": "{% url 'ui:app' %}",
   "scope": "{% url 'babybuddy:root-router' %}",
   "display": "standalone",
-  "theme_color": "#1a1826",
-  "background_color": "#1a1826",
+  "theme_color": "#faf7f0",
+  "background_color": "#faf7f0",
   "shortcuts": [
     { "name": "Start a timer", "url": "{% url 'ui:app' %}timers/add/" },
     { "name": "Record a change", "url": "{% url 'ui:app' %}changes/add/" },

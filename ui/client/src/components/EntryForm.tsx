@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { Result } from "../api";
 import { useSubmit } from "../session";
 import type { Errors, Form } from "../types";
 import { Fields, FormErrors } from "./Fields";
@@ -9,18 +10,27 @@ export function EntryForm({
   path,
   submitLabel,
   danger,
+  resource,
+  isNew,
+  initialErrors = {},
   onSuccess,
+  onMessages,
   children,
 }: {
   form: Form;
   path: string;
   submitLabel: string;
   danger?: boolean;
+  /** The path of the kind of entry. */
+  resource?: string;
+  isNew?: boolean;
+  initialErrors?: Errors;
   onSuccess?: (redirect: string) => void;
+  onMessages?: (result: Result) => void;
   children?: ReactNode;
 }) {
   const { submit, busy } = useSubmit();
-  const [errors, setErrors] = useState<Errors>({});
+  const [errors, setErrors] = useState<Errors>(initialErrors);
   const element = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -36,12 +46,12 @@ export function EntryForm({
       onSubmit={async (event) => {
         event.preventDefault();
         const body = new FormData(event.currentTarget);
-        const result = await submit(path, body, onSuccess);
+        const result = await submit(path, body, onSuccess, onMessages);
         setErrors(result?.errors ?? {});
       }}
     >
       <FormErrors errors={errors} />
-      <Fields form={form} errors={errors} />
+      <Fields form={form} errors={errors} resource={resource} isNew={isNew} />
       <div className="form-actions">
         <button
           className={`button ${danger ? "danger" : "primary"}`}

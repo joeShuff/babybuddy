@@ -1,7 +1,7 @@
-/* Hallmark's Ribbon theme in its "two in the morning" colourway. See
-   ui/client/DESIGN.md before changing these. */
+/* Hallmark's Dose theme: its white ground by day and its night ground when the
+   device is in dark mode. See ui/client/DESIGN.md before changing these. */
 :root {
-  color-scheme: dark;
+  color-scheme: light dark;
 
   --space-3xs: 2px;
   --space-2xs: 4px;
@@ -10,62 +10,67 @@
   --space-md: 16px;
   --space-lg: 24px;
   --space-xl: 40px;
-  --space-2xl: 64px;
 
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
-  --text-lg: 1.2rem;
-  --text-xl: 1.44rem;
-  --text-2xl: 1.728rem;
-  --text-3xl: 2.074rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.3125rem;
+  --text-clock: 3.5rem;
 
-  --font-display: "Instrument Sans Variable", ui-sans-serif, system-ui,
+  --font-display: "Schibsted Grotesk Variable", ui-sans-serif, system-ui,
     sans-serif;
-  --font-body: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
-  --tracking-display: -0.025em;
+  --font-body: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-label: "DM Mono", ui-monospace, monospace;
+  --tracking-display: -0.02em;
 
-  --color-paper: oklch(13.2% 0.022 258);
-  --color-paper-2: oklch(17% 0.022 258);
-  --color-paper-3: oklch(21.5% 0.022 258);
-  --color-bed: oklch(10.5% 0.02 258);
-  --color-ink: oklch(93.5% 0.012 85);
-  --color-ink-2: oklch(84% 0.014 85);
-  --color-muted: oklch(72% 0.02 255);
-  --color-rule: oklch(27% 0.02 258);
-  --color-edge: oklch(54% 0.02 255);
-  --color-accent: oklch(82% 0.095 68);
-  --color-accent-hover: oklch(87% 0.085 72);
-  --color-accent-ink: oklch(20% 0.03 62);
-  --color-focus: oklch(82% 0.12 68);
-  --color-error: oklch(78% 0.1 25);
-  --color-scrim: oklch(8% 0.02 258 / 0.7);
+  --color-paper: oklch(97.6% 0.011 88);
+  --color-paper-2: oklch(99.4% 0.005 88);
+  --color-paper-3: oklch(93.6% 0.014 100);
+  --color-ink: oklch(21% 0.025 170);
+  --color-ink-2: oklch(31% 0.02 170);
+  --color-muted: oklch(47% 0.024 165);
+  --color-rule: oklch(88% 0.016 120);
+  --color-edge: oklch(60% 0.024 150);
+  --color-accent: oklch(47% 0.12 160);
+  --color-accent-deep: oklch(38% 0.1 162);
+  --color-accent-soft: oklch(88% 0.08 160);
+  --color-accent-ink: oklch(99% 0.006 160);
+  --color-focus: oklch(45% 0.14 160);
+  --color-error: oklch(47% 0.16 27);
+  --color-error-ink: oklch(99% 0.006 27);
+  --color-scrim: oklch(21% 0.025 170 / 0.45);
 
-  /* Parts of a whole: warm metal in two steps, and cool metal. Not the accent,
-     which is for what is lit. */
-  --color-part-0: oklch(76% 0.045 70);
-  --color-part-1: oklch(54% 0.055 62);
-  --color-part-2: oklch(40% 0.02 255);
+  /* The plastic of a key, by kind of entry. Only a material: the icon and the
+     label say what a key is. */
+  --plastic-feeding: oklch(89% 0.056 64);
+  --plastic-change: oklch(92% 0.064 98);
+  --plastic-sleep: oklch(87.5% 0.043 270);
+  --plastic-medication: oklch(88% 0.05 22);
+  --plastic-pumping: oklch(89.5% 0.046 210);
+  --plastic-tummy: oklch(87.5% 0.046 322);
+  --plastic-clear: oklch(99.4% 0.005 88);
+  --glint: oklch(100% 0 0 / 0.75);
+  --rim: oklch(30% 0.03 165 / 0.22);
+
+  --color-part-0: oklch(47% 0.12 160);
+  --color-part-1: oklch(72% 0.09 160);
+  --color-part-2: oklch(82% 0.02 150);
 
   /* Series in a graph. In this order for the color blind, and checked on the
-     background of a panel. */
-  --color-chart-1: #3987e5;
-  --color-chart-2: #d95926;
-  --color-chart-3: #199e70;
-  --color-chart-4: #c98500;
-  --color-chart-5: #d55181;
-  --color-chart-6: #9085e9;
+     background of the page. */
+  --color-chart-1: #2a78d6;
+  --color-chart-2: #d1521f;
+  --color-chart-3: #168a60;
+  --color-chart-4: #a86c00;
+  --color-chart-5: #c73f70;
+  --color-chart-6: #6f62cf;
 
-  --metal-hi: oklch(44% 0.012 255);
-  --metal-lo: oklch(25% 0.014 255);
-  --edge-light: inset 0 1px 0 oklch(100% 0 0 / 0.08);
-  --edge-dark: inset 0 1px 3px oklch(0% 0 0 / 0.6);
-  --shadow-part: 0 1px 2px oklch(0% 0 0 / 0.5);
-  --shadow-panel: 0 12px 24px -12px oklch(0% 0 0 / 0.7);
+  --shadow-lift: 0 8px 28px -8px oklch(30% 0.04 165 / 0.35);
 
-  --radius-card: 20px;
-  --radius-item: 12px;
-  --radius-part: 6px;
+  --radius-card: 14px;
+  --radius-control: 10px;
+  --radius-part: 3px;
   --radius-pill: 999px;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -76,5 +81,48 @@
   --z-toast: 500;
 
   --hit: 2.75rem;
-  --tab-bar: calc(3.75rem + env(safe-area-inset-bottom));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: oklch(14% 0.01 170);
+    --color-paper-2: oklch(18% 0.012 170);
+    --color-paper-3: oklch(23% 0.014 170);
+    --color-ink: oklch(94% 0.01 160);
+    --color-ink-2: oklch(86% 0.012 160);
+    --color-muted: oklch(70% 0.018 165);
+    --color-rule: oklch(27% 0.014 170);
+    --color-edge: oklch(52% 0.02 165);
+    --color-accent: oklch(80% 0.11 160);
+    --color-accent-deep: oklch(62% 0.1 162);
+    --color-accent-soft: oklch(36% 0.06 160);
+    --color-accent-ink: oklch(18% 0.03 165);
+    --color-focus: oklch(82% 0.13 160);
+    --color-error: oklch(76% 0.11 27);
+    --color-error-ink: oklch(18% 0.03 27);
+    --color-scrim: oklch(6% 0.01 170 / 0.7);
+
+    --plastic-feeding: oklch(37% 0.045 64);
+    --plastic-change: oklch(38% 0.045 98);
+    --plastic-sleep: oklch(36% 0.045 270);
+    --plastic-medication: oklch(36% 0.05 22);
+    --plastic-pumping: oklch(36% 0.04 210);
+    --plastic-tummy: oklch(36% 0.045 322);
+    --plastic-clear: oklch(25% 0.014 170);
+    --glint: oklch(100% 0 0 / 0.1);
+    --rim: oklch(5% 0.01 170 / 0.7);
+
+    --color-part-0: oklch(80% 0.11 160);
+    --color-part-1: oklch(55% 0.08 160);
+    --color-part-2: oklch(35% 0.014 165);
+
+    --color-chart-1: #3987e5;
+    --color-chart-2: #d95926;
+    --color-chart-3: #199e70;
+    --color-chart-4: #c98500;
+    --color-chart-5: #d55181;
+    --color-chart-6: #9085e9;
+
+    --shadow-lift: 0 0 0 1px oklch(27% 0.014 170);
+  }
 }
