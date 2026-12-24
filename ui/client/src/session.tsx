@@ -8,7 +8,13 @@ import {
   type ReactNode,
 } from "react";
 import { useNavigate } from "react-router";
-import { request, type Message, type Result } from "./api";
+import {
+  apiUrl,
+  request,
+  setCsrfToken,
+  type Message,
+  type Result,
+} from "./api";
 import { config } from "./config";
 import { t } from "./i18n";
 import type { Session } from "./types";
@@ -21,6 +27,7 @@ interface SessionContext {
   session: Session;
   toasts: Toast[];
   can: (permission: string) => boolean;
+  refresh: () => Promise<void>;
   notify: (messages: Message[]) => void;
   dismiss: (id: number) => void;
 }
@@ -59,6 +66,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       const result = await request(`${config.base}session/`);
       if (result.status !== 200) throw new Error();
+      setCsrfToken(result.data.csrf);
       setSession(result.data);
       setFailed(false);
       notify(result.messages);
@@ -97,6 +105,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       value={{
         session,
         toasts,
+        refresh,
         notify,
         dismiss,
         can: (permission) => session.permissions.includes(permission),
@@ -131,7 +140,7 @@ export function useData<T = any>(path: string): Loaded<T> {
   const reload = useCallback(async () => {
     let result: Result;
     try {
-      result = await request(config.api + path.replace(/^\//, ""));
+      result = await request(apiUrl(path));
     } catch {
       // Keep showing what was loaded before when the connection drops.
       setState((old) =>
@@ -159,4 +168,50 @@ export function useData<T = any>(path: string): Loaded<T> {
   return state.path === path
     ? { data: state.data, error: state.error, reload }
     : { reload };
+}
+
+/**
+ * Submit a form to a page. Follows the redirect of a successful submission.
+ * Resolves to the result, to show any errors.
+ */
+export function useSubmit() {
+  const { notify, refresh } = useSession();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+
+  const submit = useCallback(
+    async (path: string, body: FormData): Promise<Result | undefined> => {
+      setBusy(true);
+      try {
+        const result = await request(apiUrl(path), body);
+        notify(result.messages);
+        if (result.redirect) {
+          await refresh();
+          navigate(result.redirect);
+        } else if (result.status === 403) {
+          notify([
+            {
+              level: "error",
+              text: result.data.detail || t("Permission Denied"),
+            },
+          ]);
+        } else if (!result.errors && result.status !== 401) {
+          throw new Error();
+        }
+        return result;
+      } catch {
+        notify([
+          {
+            level: "error",
+            text: t("Something went wrong. Please try again."),
+          },
+        ]);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [navigate, notify, refresh],
+  );
+
+  return { submit, busy };
 }

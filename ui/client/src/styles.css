@@ -182,6 +182,12 @@ button {
   color: var(--color-accent-ink);
 }
 
+.button.danger {
+  border-color: var(--color-error);
+  background: var(--color-error);
+  color: var(--color-paper);
+}
+
 .button.quiet {
   border-color: transparent;
   background: none;
@@ -220,6 +226,10 @@ button {
   .button.primary:hover {
     border-color: var(--color-accent-hover);
     background: var(--color-accent-hover);
+  }
+
+  .button.danger:hover {
+    border-color: var(--color-ink);
   }
 
   .button.quiet:hover,
@@ -1151,6 +1161,402 @@ main {
 
 .event .tags {
   margin-top: var(--space-2xs);
+}
+
+/* Lists */
+
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.page-actions .button {
+  padding-inline: var(--space-md);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: var(--hit);
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .back:hover {
+    color: var(--color-ink);
+  }
+}
+
+.list {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.list th {
+  padding: var(--space-xs) var(--space-md) var(--space-xs) 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: start;
+}
+
+.list td {
+  padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+}
+
+[dir="rtl"] .list :is(th, td) {
+  padding-inline: 0 var(--space-md);
+}
+
+.list tbody {
+  border-top: 1px solid var(--color-rule);
+}
+
+.list tr:first-child td:first-child {
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.list .facts {
+  color: inherit;
+}
+
+.list a {
+  white-space: nowrap;
+}
+
+.list .row-actions {
+  padding-block: 0;
+  padding-inline-end: 0;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.list .row-notes td {
+  padding-top: 0;
+  color: var(--color-muted);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+/* With less room, the first cell of a row is its title and the others are below. */
+@media (width < 75rem) {
+  .list,
+  .list tbody,
+  .list tr,
+  .list td {
+    display: block;
+  }
+
+  .list thead {
+    display: none;
+  }
+
+  .list tbody {
+    position: relative;
+    padding: var(--space-md) 0;
+  }
+
+  .list td,
+  [dir="rtl"] .list td {
+    padding: 0;
+  }
+
+  .list tr:first-child td:first-child {
+    padding-inline-end: calc(2 * var(--hit));
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 400;
+    white-space: normal;
+  }
+
+  .list td[data-empty] {
+    display: none;
+  }
+
+  .list td[data-label]:not([data-empty]) {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    gap: var(--space-sm);
+    margin-top: var(--space-2xs);
+    overflow-wrap: anywhere;
+  }
+
+  .list td[data-label]::before {
+    content: attr(data-label);
+    color: var(--color-muted);
+  }
+
+  .list .row-actions {
+    position: absolute;
+    inset-block-start: var(--space-xs);
+    inset-inline-end: calc(-1 * var(--space-sm));
+  }
+
+  .list .row-notes td {
+    margin-top: var(--space-xs);
+  }
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  align-items: end;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+  padding-bottom: var(--space-lg);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: var(--space-lg);
+}
+
+.pagination a {
+  display: grid;
+  place-items: center;
+  min-width: var(--hit);
+  height: var(--hit);
+  border-bottom: 2px solid transparent;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+.pagination [aria-current] {
+  border-color: var(--color-accent);
+  color: var(--color-ink);
+}
+
+@media (hover: hover) {
+  .pagination a:hover {
+    color: var(--color-ink);
+  }
+}
+
+/* Forms */
+
+.narrow {
+  max-width: 38rem;
+  margin-inline: auto;
+}
+
+.entry-form,
+.entry-form > div:not(.form-actions),
+.form-section {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.lead {
+  font-size: var(--text-lg);
+}
+
+.narrow > p {
+  margin-bottom: var(--space-lg);
+}
+
+.help {
+  color: var(--color-muted);
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.field > label:first-child,
+.choices legend,
+summary {
+  font-weight: 500;
+}
+
+.field .help {
+  font-size: var(--text-sm);
+}
+
+.field-error {
+  color: var(--color-error);
+}
+
+.alert {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-item);
+}
+
+.field
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="file"]),
+    textarea,
+    select
+  ) {
+  width: 100%;
+  min-height: 3rem;
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-item);
+  background: var(--color-paper-2);
+}
+
+.field textarea {
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
+.field :is(input, select, textarea):focus-visible {
+  outline-offset: 0;
+}
+
+.field ::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+.field[data-invalid] :is(input, select, textarea, .pill) {
+  border-color: var(--color-error);
+}
+
+.field input:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+.select {
+  position: relative;
+}
+
+.field .select select {
+  appearance: none;
+  padding-inline-end: var(--space-xl);
+  text-overflow: ellipsis;
+}
+
+.select svg {
+  position: absolute;
+  inset-block-start: calc(50% - 10px);
+  inset-inline-end: var(--space-sm);
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+input[type="checkbox"] {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--space-sm);
+  min-height: var(--hit);
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--hit);
+  padding: var(--space-2xs) var(--space-md);
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-pill);
+  color: var(--color-ink-2);
+}
+
+/* Covers the pill, so the browser can point at it when it is required. */
+.pill input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pill:has(:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-paper-3);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+  color: var(--color-ink);
+}
+
+.pill:has(:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .pill:hover {
+    color: var(--color-ink);
+  }
+}
+
+.tags-input {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+button.tag {
+  min-height: var(--hit);
+  padding: 0;
+}
+
+.input-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+details {
+  border-block: 1px solid var(--color-rule);
+}
+
+details[open] {
+  padding-bottom: var(--space-lg);
+}
+
+details .field {
+  margin-top: var(--space-md);
+}
+
+summary {
+  min-height: var(--hit);
+  color: var(--color-ink-2);
+  line-height: var(--hit);
+  cursor: pointer;
 }
 
 .wide-only {

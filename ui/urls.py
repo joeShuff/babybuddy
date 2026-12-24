@@ -8,6 +8,22 @@ from . import views
 
 app_name = "ui"
 
+
+def entry_pages(prefix, name):
+    """
+    Get the list, add, update and delete pages for a kind of entry.
+    """
+    return [
+        path(prefix + suffix, views.json_view(getattr(core_views, name + page)))
+        for suffix, page in (
+            ("/", "List"),
+            ("/add/", "Add"),
+            ("/<int:pk>/", "Update"),
+            ("/<int:pk>/delete/", "Delete"),
+        )
+    ]
+
+
 # The pages that exist in the React front end, with the path of the Django page
 # they replace. Any other page opens in the classic UI.
 page_patterns = [
@@ -18,6 +34,8 @@ page_patterns = [
         "children/<str:slug>/dashboard/",
         views.json_view(dashboard_views.ChildDashboard),
     ),
+    *entry_pages("feedings", "Feeding"),
+    path("feedings/bottle/add/", views.json_view(core_views.BottleFeedingAdd)),
 ]
 
 urlpatterns = [
