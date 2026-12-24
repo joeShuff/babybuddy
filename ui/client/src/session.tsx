@@ -171,7 +171,8 @@ export function useData<T = any>(path: string): Loaded<T> {
 }
 
 /**
- * Submit a form to a page. Follows the redirect of a successful submission.
+ * Submit a form to a page. Follows the redirect of a successful submission,
+ * unless `onSuccess` is set.
  * Resolves to the result, to show any errors.
  */
 export function useSubmit() {
@@ -180,14 +181,22 @@ export function useSubmit() {
   const [busy, setBusy] = useState(false);
 
   const submit = useCallback(
-    async (path: string, body: FormData): Promise<Result | undefined> => {
+    async (
+      path: string,
+      body: FormData,
+      onSuccess?: (redirect: string) => void,
+    ): Promise<Result | undefined> => {
       setBusy(true);
       try {
         const result = await request(apiUrl(path), body);
         notify(result.messages);
         if (result.redirect) {
-          await refresh();
-          navigate(result.redirect);
+          if (onSuccess) {
+            onSuccess(result.redirect);
+          } else {
+            await refresh();
+            navigate(result.redirect);
+          }
         } else if (result.status === 403) {
           notify([
             {
@@ -214,4 +223,9 @@ export function useSubmit() {
   );
 
   return { submit, busy };
+}
+
+/** Load a page from the server, e.g. to change the language. */
+export function loadPage(path: string) {
+  window.location.assign(config.base + path.replace(/^\//, ""));
 }

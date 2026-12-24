@@ -27,7 +27,9 @@ class UiTestCase(TestCase):
 
     @staticmethod
     def create_user(username, group=None, **kwargs):
-        user = get_user_model().objects.create_user(username, **kwargs)
+        user = get_user_model().objects.create_user(
+            username, password="Very-secret-1", **kwargs
+        )
         if group:
             user.groups.add(Group.objects.get(name=settings.BABY_BUDDY[group]))
         return user
@@ -488,6 +490,51 @@ class TagTestCase(UiTestCase):
         self.assertEqual(self.get(f"/api/tags/{tag.slug}/delete/")["items"], 1)
         names = [row["name"] for row in self.get("/api/tags/")["rows"]]
         self.assertIn("counted", names)
+
+
+class SettingsTestCase(UiTestCase):
+    def test_password(self):
+        data = {
+            "old_password": "wrong",
+            "new_password1": "Another-secret-2",
+            "new_password2": "Another-secret-2",
+        }
+        errors = self.post("/api/user/password/", data, status=422)["errors"]
+        self.assertIn("old_password", errors)
+        self.post("/api/user/password/", {**data, "old_password": "Very-secret-1"})
+        # Still signed in.
+        self.get("/api/feedings/")
+
+    def test_settings(self):
+        data = {
+            "first_name": "Ada",
+            "last_name": "",
+            "email": "",
+            "language": "fr",
+            "timezone": "Europe/Paris",
+            "pagination_count": 25,
+            "dashboard_refresh_rate": "0:01:00",
+            "dashboard_hide_age": "",
+        }
+        errors = self.post(
+            "/api/user/settings/", {**data, "language": "nope"}, status=422
+        )["errors"]
+        self.assertEqual(list(errors), ["language"])
+
+        response = self.client.post(
+            "/ui/api/user/settings/", data, headers={"Accept": "application/json"}
+        )
+        self.assertEqual(response.json(), {"redirect": "/user/settings/"})
+        self.assertEqual(response.cookies[settings.LANGUAGE_COOKIE_NAME].value, "fr")
+        session = self.get("/session/")
+        self.assertEqual(session["user"]["name"], "Ada")
+        self.assertEqual(len(session["messages"]), 1)
+
+    def test_api_key(self):
+        key = self.get("/api/user/settings/")["api_key"]
+        self.assertEqual(self.get("/api/user/add-device/")["api_key"], key)
+        self.post("/api/user/add-device/", {"api_key_regenerate": ""})
+        self.assertNotEqual(self.get("/api/user/settings/")["api_key"], key)
 
 
 class HomeAssistantTestCase(UiTestCase):

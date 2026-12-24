@@ -9,12 +9,14 @@ export function EntryForm({
   path,
   submitLabel,
   danger,
+  onSuccess,
   children,
 }: {
   form: Form;
   path: string;
   submitLabel: string;
   danger?: boolean;
+  onSuccess?: (redirect: string) => void;
   children?: ReactNode;
 }) {
   const { submit, busy } = useSubmit();
@@ -34,7 +36,7 @@ export function EntryForm({
       onSubmit={async (event) => {
         event.preventDefault();
         const body = new FormData(event.currentTarget);
-        const result = await submit(path, body);
+        const result = await submit(path, body, onSuccess);
         setErrors(result?.errors ?? {});
       }}
     >

@@ -12,20 +12,27 @@ import json
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import (
+    update_session_auth_hash,
+)
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import redirect
-from django.urls import get_script_prefix, reverse
+from django.urls import get_script_prefix, reverse, reverse_lazy
 from django.utils import translation
 from django.utils.cache import add_never_cache_headers, patch_cache_control
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 from django.views.generic.base import TemplateView, View
-from django.views.generic.edit import FormMixin
+from django.views.generic.edit import FormMixin, FormView
 
 from django_filters.views import FilterView
+from qr_code.templatetags.qr_code import qr_from_text
 
+from babybuddy import forms as babybuddy_forms
+from babybuddy import views as babybuddy_views
 from babybuddy.mixins import LoginRequiredMixin
 from babybuddy.templatetags.babybuddy import (
     get_current_locale,
@@ -427,3 +434,63 @@ class Session(JsonMixin, LoginRequiredMixin, View):
             )
         ]
         return [name for name in names if user.has_perm(name)]
+
+
+class UserPassword(JsonFormMixin, LoginRequiredMixin, FormView):
+    form_class = babybuddy_forms.UserPasswordForm
+    success_url = reverse_lazy("babybuddy:user-password")
+
+    def get_form_kwargs(self):
+        return {"user": self.request.user, **super().get_form_kwargs()}
+
+    def form_valid(self, form):
+        update_session_auth_hash(self.request, form.save())
+        messages.success(self.request, _("Password updated."))
+        return super().form_valid(form)
+
+
+class UserSettings(JsonMixin, babybuddy_views.UserSettings):
+    def get(self, request):
+        return self.json(
+            {
+                "user": serialize_form(
+                    request, self.form_user_class(instance=request.user)
+                ),
+                "settings": serialize_form(
+                    request, self.form_settings_class(instance=request.user.settings)
+                ),
+                "api_key": str(request.user.settings.api_key()),
+            }
+        )
+
+    def post(self, request):
+        if "api_key_regenerate" not in request.POST:
+            errors = {}
+            for form in (
+                self.form_user_class(instance=request.user, data=request.POST),
+                self.form_settings_class(
+                    instance=request.user.settings, data=request.POST
+                ),
+            ):
+                errors.update(serialize_errors(form))
+            if errors:
+                request.user.refresh_from_db()
+                return self.json({"errors": errors}, status=422)
+        response = super().post(request)
+        if response.status_code == 204:
+            # Saved. The front end loads again to change the language, so leave
+            # the message to be shown after that.
+            cookies = response.cookies
+            response = JsonResponse({"redirect": client_path(request.path)})
+            response.cookies = cookies
+        return response
+
+
+class UserAddDevice(JsonMixin, babybuddy_views.UserAddDevice):
+    def get(self, request):
+        return self.json(
+            {
+                "api_key": str(request.user.settings.api_key()),
+                "qr_code": qr_from_text(self.get_qr_code_data(request), size="s"),
+            }
+        )
