@@ -3,3 +3,4 @@ vendor
 *.html
 *.css
 *.scss
+ui/templates

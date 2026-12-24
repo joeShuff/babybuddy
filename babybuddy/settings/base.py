@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "dashboard",
     "reports",
+    "ui.apps.UiConfig",
     "webhooks.apps.WebhooksConfig",
     "axes",
     "django_filters",
@@ -79,6 +80,7 @@ MIDDLEWARE = [
     "babybuddy.middleware.AccessExpiry",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "axes.middleware.AxesMiddleware",
+    "ui.middleware.NewUiMiddleware",
 ]
 
 

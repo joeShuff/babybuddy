@@ -1,0 +1,269 @@
+# -*- coding: utf-8 -*-
+"""
+Serves the React front end and the data it needs.
+
+The data views extend the views of the Django pages, so permissions and queries
+are shared. Only the response changes, from a rendered template to JSON.
+"""
+
+import gettext
+import json
+
+from django.conf import settings
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
+from django.middleware.csrf import get_token
+from django.shortcuts import redirect
+from django.urls import get_script_prefix, reverse
+from django.utils import translation
+from django.utils.cache import add_never_cache_headers, patch_cache_control
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+from django.views.generic.base import TemplateView, View
+
+from babybuddy.mixins import LoginRequiredMixin
+from babybuddy.templatetags.babybuddy import version_string
+from core import models
+from dashboard import views as dashboard_views
+
+from . import cards
+from .pages import COOKIE_NAME, NEW, has_page, with_query
+from .serializers import client_path, serialize_child
+
+
+class App(LoginRequiredMixin, TemplateView):
+    """
+    The page that loads the React app. Pages it does not have yet are opened in
+    the classic UI.
+    """
+
+    template_name = "ui/app.html"
+
+    def get(self, request, *args, path="", **kwargs):
+        if path and not has_page(f"/{path}"):
+            return redirect(with_query(request, get_script_prefix() + path.lstrip("/")))
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        root = get_script_prefix()
+        return super().get_context_data(
+            config={
+                "root": root,
+                "base": reverse("ui:app"),
+                "api": reverse("ui:api-root"),
+            },
+            catalog_version=version_string(),
+            **kwargs,
+        )
+
+
+class Manifest(TemplateView):
+    template_name = "ui/site.webmanifest"
+    content_type = "application/manifest+json"
+
+
+def not_found(request, *args, **kwargs):
+    return JsonResponse({"messages": []}, status=404)
+
+
+@require_POST
+def switch(request):
+    """
+    Remember which front end to use on this device and go there.
+    """
+    new = request.POST.get("ui") == NEW
+    # Both front ends use the same paths, so stay on the current page if it is in
+    # the front end that was chosen.
+    path = request.POST.get("path", "/")
+    if not url_has_allowed_host_and_scheme(path, allowed_hosts=None) or (
+        new and not has_page(path.split("?")[0])
+    ):
+        path = "/"
+    base = reverse("ui:app") if new else get_script_prefix()
+    response = HttpResponseRedirect(base + path.lstrip("/"))
+    if new:
+        response.set_cookie(
+            COOKIE_NAME,
+            NEW,
+            max_age=60 * 60 * 24 * 365,
+            httponly=True,
+            samesite="Lax",
+            secure=settings.SESSION_COOKIE_SECURE,
+        )
+    else:
+        response.delete_cookie(COOKIE_NAME)
+    return response
+
+
+def catalog(request, language):
+    """
+    Get the translations used by the Django templates as a script.
+    """
+    strings = gettext.translation(
+        "django",
+        localedir=settings.LOCALE_PATHS[0],
+        languages=[translation.to_locale(language)],
+        fallback=True,
+    )
+    entries = {
+        key: value
+        for key, value in getattr(strings, "_catalog", {}).items()
+        if isinstance(key, str) and key and value
+    }
+    response = HttpResponse(
+        f"window.BABY_BUDDY_CATALOG = {json.dumps(entries)};",
+        content_type="text/javascript; charset=utf-8",
+    )
+    patch_cache_control(response, public=True, max_age=60 * 60 * 24)
+    return response
+
+
+class JsonMixin:
+    """
+    Turns the responses of a view in to JSON:
+      - pages become the result of `get_payload`,
+      - redirects become a front end path to go to, and
+      - messages are included, to be shown by the front end.
+    """
+
+    def dispatch(self, request, *args, **kwargs):
+        try:
+            response = super().dispatch(request, *args, **kwargs)
+        except PermissionDenied as error:
+            response = self.json({"detail": str(error)}, status=403)
+        except Http404:
+            response = self.json({}, status=404)
+        if isinstance(response, HttpResponseRedirect):
+            json_response = self.json({"redirect": client_path(response.url)})
+            json_response.cookies = response.cookies
+            response = json_response
+        add_never_cache_headers(response)
+        return response
+
+    def json(self, data, status=200):
+        return JsonResponse(
+            {
+                **data,
+                "messages": [
+                    {"level": message.level_tag, "text": str(message)}
+                    for message in messages.get_messages(self.request)
+                ],
+            },
+            status=status,
+        )
+
+    def handle_no_permission(self):
+        status = 403 if self.request.user.is_authenticated else 401
+        return self.json({}, status=status)
+
+    def render_to_response(self, context, **response_kwargs):
+        return self.json(self.get_payload(context))
+
+    def get_payload(self, context):
+        return {}
+
+    def child_payload(self):
+        return serialize_child(self.request, self.object, size=300)
+
+
+class DetailMixin(JsonMixin):
+    payload = None
+
+    def get_payload(self, context):
+        return self.payload(self, context)
+
+
+def _dashboard_payload(view, context):
+    return {
+        "children": [
+            serialize_child(view.request, child, size=300)
+            for child in context["objects"]
+        ],
+        "cards": cards.get_cards(view.request),
+    }
+
+
+def _child_dashboard_payload(view, context):
+    return {
+        "child": view.child_payload(),
+        "cards": cards.get_cards(view.request, view.object),
+    }
+
+
+PAYLOADS = {
+    dashboard_views.Dashboard: _dashboard_payload,
+    dashboard_views.ChildDashboard: _child_dashboard_payload,
+}
+
+
+def json_view(view_class):
+    """
+    Create the JSON version of a class based view for a page.
+    """
+    return type(
+        f"Json{view_class.__name__}",
+        (DetailMixin, view_class),
+        {"payload": staticmethod(PAYLOADS[view_class])},
+    ).as_view()
+
+
+class Session(JsonMixin, LoginRequiredMixin, View):
+    """
+    What the app needs on every page: the user, their permissions, children
+    and timers.
+    """
+
+    def get(self, request):
+        user = request.user
+        return self.json(
+            {
+                "csrf": get_token(request),
+                "user": {
+                    "name": user.get_full_name() or user.get_username(),
+                    "is_staff": user.is_staff,
+                },
+                "permissions": self.get_permissions(user),
+                "children": [
+                    serialize_child(request, child)
+                    for child in models.Child.objects.all()
+                ],
+                "timers": (
+                    [
+                        cards.serialize_timer(timer)
+                        for timer in models.Timer.objects.select_related(
+                            "child", "user"
+                        )
+                    ]
+                    if user.has_perm("core.view_timer")
+                    else []
+                ),
+                "refresh": user.settings.dashboard_refresh_rate_milliseconds,
+                "version": version_string(),
+            }
+        )
+
+    @staticmethod
+    def get_permissions(user):
+        names = [
+            f"core.{action}_{model}"
+            for action in ("view", "add", "change", "delete")
+            for model in (
+                "bmi",
+                "child",
+                "diaperchange",
+                "feeding",
+                "headcircumference",
+                "height",
+                "medication",
+                "note",
+                "pumping",
+                "sleep",
+                "tag",
+                "temperature",
+                "timer",
+                "tummytime",
+                "weight",
+            )
+        ]
+        return [name for name in names if user.has_perm(name)]

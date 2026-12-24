@@ -70,6 +70,26 @@ function clean() {
 }
 
 /**
+ * Builds the React front end.
+ */
+function client() {
+  return _runCommand("npx", ["vite", "build", "--config", config.client]);
+}
+
+/**
+ * Builds the React front end again whenever its files change.
+ */
+function clientWatch() {
+  return _runCommand("npx", [
+    "vite",
+    "build",
+    "--watch",
+    "--config",
+    config.client,
+  ]);
+}
+
+/**
  * Runs coverage operations.
  *
  * @param cb
@@ -183,6 +203,7 @@ function lint() {
     _runInPipenv(["black", ".", "--check", "--diff", "--color"]),
     _runInPipenv(["djlint", "--check", "."]),
     _runCommand("npx", ["prettier", ".", "--check"]),
+    _runCommand("npx", ["tsc", "--project", "ui/client"]),
     gulp.src(config.watchConfig.stylesGlob).pipe(
       gStylelintEsm({
         reporters: [{ formatter: "string", console: true }],
@@ -386,6 +407,10 @@ gulp.task("generateschema", () => {
 
 gulp.task("clean", clean);
 
+gulp.task("client", client);
+
+gulp.task("client:watch", clientWatch);
+
 gulp.task("coverage", coverage);
 
 gulp.task("docs:build", docsBuild);
@@ -414,11 +439,14 @@ gulp.task("watch", watch);
  * Gulp compound commands.
  */
 
-gulp.task("build", gulp.parallel("extras", "scripts", "styles"));
+gulp.task("build", gulp.parallel("client", "extras", "scripts", "styles"));
 
 gulp.task(
   "updatestatic",
   gulp.series("lint", "clean", "build", "collectstatic"),
 );
 
-gulp.task("default", gulp.series("build", gulp.parallel("watch", "runserver")));
+gulp.task(
+  "default",
+  gulp.series("build", gulp.parallel("watch", "client:watch", "runserver")),
+);
