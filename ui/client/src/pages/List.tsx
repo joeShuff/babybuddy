@@ -21,7 +21,7 @@ import {
   TypeIcon,
 } from "../components/ui";
 import { t } from "../i18n";
-import { permission, type Column, type EntryResource } from "../resources";
+import { permission, type Column, type Resource } from "../resources";
 import { useData, useSession } from "../session";
 import type { Field } from "../types";
 
@@ -167,7 +167,7 @@ function Pagination({ page, pages }: { page: number; pages: number }) {
   );
 }
 
-export function ListPage({ resource }: { resource: EntryResource }) {
+export function ListPage({ resource }: { resource: Resource }) {
   const { pathname, search } = useLocation();
   const { can } = useSession();
   const { data, error, reload } = useData<ListData>(pathname + search);
@@ -245,7 +245,8 @@ export function ListPage({ resource }: { resource: EntryResource }) {
                     // Entries with a page of their own link to it.
                     const isLink =
                       resource.editPath &&
-                      ["name", "first_name"].includes(column.name);
+                      ["name", "first_name"].includes(column.name) &&
+                      resource.path !== "users";
                     return (
                       <td
                         key={column.name}

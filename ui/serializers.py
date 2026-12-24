@@ -9,6 +9,7 @@ templates, so that both front ends agree on language and locale.
 import json
 
 from django import forms
+from django.contrib.auth import get_user_model
 from django.db import models as db_models
 from django.forms.models import ModelChoiceIteratorValue
 from django.templatetags.static import static
@@ -20,6 +21,11 @@ from django.utils.translation import gettext as _
 from imagekit.cachefiles import ImageCacheFile
 from imagekit.registry import generator_registry
 
+from babybuddy.templatetags.babybuddy import (
+    user_is_caregiver,
+    user_is_locked,
+    user_is_read_only,
+)
 from core import models
 from core.templatetags.datetime import datetime_short
 from core.templatetags.duration import child_age_string, duration_string
@@ -131,6 +137,21 @@ def serialize_row(request, instance):
     """
     Serialize a model instance for a list page.
     """
+    if isinstance(instance, get_user_model()):
+        return {
+            "id": instance.pk,
+            "name": instance.username,
+            "username": instance.username,
+            "first_name": instance.first_name,
+            "last_name": instance.last_name,
+            "email": instance.email,
+            "is_read_only": user_is_read_only(instance),
+            "is_caregiver": user_is_caregiver(instance),
+            "is_staff": instance.is_staff,
+            "is_active": instance.is_active,
+            "is_locked": user_is_locked(instance),
+        }
+
     row = {
         field.name: _serialize_field_value(request, instance, field)
         for field in instance._meta.concrete_fields

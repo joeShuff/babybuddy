@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from django.urls import path, re_path
 
+from babybuddy import views as babybuddy_views
 from core import views as core_views
 from dashboard import views as dashboard_views
 from reports import urls as reports_urls
@@ -69,6 +70,11 @@ page_patterns = [
     path("user/settings/", views.UserSettings.as_view()),
     path("user/password/", views.UserPassword.as_view()),
     path("user/add-device/", views.UserAddDevice.as_view()),
+    path("users/", views.json_view(babybuddy_views.UserList)),
+    path("users/add/", views.json_view(babybuddy_views.UserAdd)),
+    path("users/<int:pk>/edit/", views.json_view(babybuddy_views.UserUpdate)),
+    path("users/<int:pk>/unlock/", views.json_view(babybuddy_views.UserUnlock)),
+    path("users/<int:pk>/delete/", views.json_view(babybuddy_views.UserDelete)),
 ]
 
 urlpatterns = [

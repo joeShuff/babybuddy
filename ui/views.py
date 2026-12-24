@@ -13,6 +13,7 @@ import json
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import (
+    get_user_model,
     update_session_auth_hash,
 )
 from django.core.exceptions import PermissionDenied
@@ -36,6 +37,7 @@ from babybuddy import views as babybuddy_views
 from babybuddy.mixins import LoginRequiredMixin
 from babybuddy.templatetags.babybuddy import (
     get_current_locale,
+    user_is_locked,
     version_string,
 )
 from core import models
@@ -236,6 +238,8 @@ class JsonFormMixin(JsonMixin):
         }
         if isinstance(instance, models.Tag):
             payload["items"] = getattr(instance, "core_tagged_items__count", 0)
+        if isinstance(instance, get_user_model()):
+            payload["locked"] = user_is_locked(instance)
         return payload
 
 
@@ -433,6 +437,7 @@ class Session(JsonMixin, LoginRequiredMixin, View):
                 "weight",
             )
         ]
+        names += ["admin.add_user", "admin.change_user", "admin.delete_user"]
         return [name for name in names if user.has_perm(name)]
 
 

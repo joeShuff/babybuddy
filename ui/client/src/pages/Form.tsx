@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { EntryForm } from "../components/EntryForm";
 import { PageHeader, PageState } from "../components/ui";
 import { t } from "../i18n";
-import type { EntryResource } from "../resources";
+import type { Resource } from "../resources";
 import { useData } from "../session";
 import type { FormPayload } from "../types";
 
@@ -31,7 +31,7 @@ export function FormPage({
   resource,
   title,
 }: {
-  resource: EntryResource;
+  resource: Resource;
   title?: string;
 }) {
   const { pathname, search } = useLocation();
@@ -52,6 +52,14 @@ export function FormPage({
         title={heading}
         back={{ path: list, label: t(resource.title) }}
       />
+      {data.locked && (
+        <div className="alert">
+          <p>{t("User locked.")}</p>
+          <Link className="button" to={pathname.replace("edit", "unlock")}>
+            {t("Unlock")}
+          </Link>
+        </div>
+      )}
       <EntryForm
         // Start over when moving from one form to another.
         key={path}
@@ -68,18 +76,27 @@ export function FormPage({
 }
 
 /** Confirm an action on an entry, such as deleting it. */
-export function ConfirmPage({ resource }: { resource: EntryResource }) {
+export function ConfirmPage({
+  resource,
+  action = "Delete",
+}: {
+  resource: Resource;
+  action?: "Delete" | "Unlock";
+}) {
   const { pathname } = useLocation();
   const { data, error, reload } = useData<FormPayload>(pathname);
   if (!data?.form) return <PageState error={error} reload={reload} />;
 
   const list = `/${resource.path}/`;
-  const question = "Are you sure you want to delete %(name)s?";
+  const question =
+    action === "Delete"
+      ? "Are you sure you want to delete %(name)s?"
+      : "Are you sure you want to unlock %(name)s?";
 
   return (
     <div className="narrow">
       <PageHeader
-        title={t("Delete")}
+        title={t(action)}
         back={{ path: list, label: t(resource.title) }}
       />
       <p className="lead">{t(question, { name: data.object! })}</p>
@@ -97,7 +114,7 @@ export function ConfirmPage({ resource }: { resource: EntryResource }) {
         key={pathname}
         form={data.form}
         path={pathname}
-        submitLabel={t("Delete")}
+        submitLabel={t(action)}
         danger
       >
         <CancelLink path={list} />

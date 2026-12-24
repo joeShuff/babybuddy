@@ -536,6 +536,33 @@ class SettingsTestCase(UiTestCase):
         self.post("/api/user/add-device/", {"api_key_regenerate": ""})
         self.assertNotEqual(self.get("/api/user/settings/")["api_key"], key)
 
+    def test_users(self):
+        data = {
+            "username": "new",
+            "password1": "Another-secret-2",
+            "password2": "Another-secret-2",
+            "is_active": "on",
+            "is_read_only": "on",
+        }
+        self.post("/api/users/add/", {**data, "password2": "different"}, status=422)
+        self.post("/api/users/add/", data)
+        user = get_user_model().objects.get(username="new")
+        row = next(
+            row for row in self.get("/api/users/")["rows"] if row["username"] == "new"
+        )
+        self.assertTrue(row["is_read_only"])
+        self.assertNotIn("password", row)
+        self.assertFalse(self.get(f"/api/users/{user.pk}/edit/")["locked"])
+        self.post(f"/api/users/{user.pk}/delete/")
+        self.assertFalse(get_user_model().objects.filter(username="new").exists())
+
+    def test_staff_pages(self):
+        self.client.force_login(self.create_user("parent"))
+        paths = ("/users/", "/users/add/")
+        for path in paths:
+            with self.subTest(path=path):
+                self.get(f"/api{path}", status=403)
+
 
 class HomeAssistantTestCase(UiTestCase):
     headers = {
