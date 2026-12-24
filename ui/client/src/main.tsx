@@ -1,5 +1,7 @@
-import "@fontsource-variable/figtree/wght.css";
 import "@fontsource-variable/instrument-sans/wght.css";
+import "@fontsource-variable/schibsted-grotesk/wght.css";
+import "@fontsource/dm-mono/latin-400.css";
+import "@fontsource/dm-mono/latin-ext-400.css";
 import { useEffect } from "react";
 import PullToRefresh from "pulltorefreshjs";
 import { createRoot } from "react-dom/client";

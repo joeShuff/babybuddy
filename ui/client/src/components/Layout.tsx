@@ -1,29 +1,24 @@
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import {
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from "react";
-import { NavLink, Outlet, useLocation } from "react-router";
-import {
-  CirclePlus,
+  ChartLine,
+  ChevronDown,
   History,
-  LayoutDashboard,
+  House,
   Menu,
-  Milk,
   Plus,
   Repeat2,
   Timer as TimerIcon,
+  Users,
   X,
 } from "lucide-react";
 import { config } from "../config";
 import { t } from "../i18n";
-import { useSession } from "../session";
+import { REFRESH, useSession } from "../session";
 import { navigation, permission, quickAdd, byPath } from "../resources";
 import { ClassicForm } from "./ClassicForm";
-import { ErrorBoundary, TypeIcon, Toasts } from "./ui";
-import { Elapsed } from "./Elapsed";
+import { LogPad, RunningTimer, StartTimer } from "./Log";
+import { ErrorBoundary, TypeIcon, Toasts, useMedia } from "./ui";
 
 /** A panel over the page. Closes on navigation, Escape and outside clicks. */
 function Sheet({
@@ -39,7 +34,11 @@ function Sheet({
 }) {
   const location = useLocation();
   useEffect(() => {
-    dialog.current?.close();
+    const close = () => dialog.current?.close();
+    close();
+    // Something was saved.
+    window.addEventListener(REFRESH, close);
+    return () => window.removeEventListener(REFRESH, close);
   }, [dialog, location]);
   return (
     <dialog
@@ -67,35 +66,57 @@ function Sheet({
   );
 }
 
-/** Start a timer right away, for a child when there is more than one. */
-function QuickTimers() {
-  const { session, can } = useSession();
-  if (!can("core.add_timer")) return null;
-  if (session.children.length < 2) {
+/** Who entries are for. Pages about a child change along with it. */
+function ChildSwitch() {
+  const { session, child, setChild } = useSession();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  if (!child) {
     return (
-      <ClassicForm path="/timers/add/quick/">
-        <button className="nav-item">
-          <TypeIcon type="timer" />
-          {t("Quick Start Timer")}
-        </button>
-      </ClassicForm>
+      <NavLink className="brand" to="/dashboard/">
+        <img src={config.logo} width="28" height="28" alt="" />
+        Baby Buddy
+      </NavLink>
+    );
+  }
+  const face = (
+    <>
+      <img className="avatar" src={child.picture} alt="" />
+      <span>
+        <strong>{child.name}</strong>
+        <small>{child.age}</small>
+      </span>
+    </>
+  );
+  if (session.children.length === 1) {
+    return (
+      <NavLink className="child-switch" to="/dashboard/">
+        {face}
+      </NavLink>
     );
   }
   return (
-    <ClassicForm path="/timers/add/quick/">
-      <h3>{t("Quick Start Timer For…")}</h3>
-      {session.children.map((child) => (
-        <button
-          key={child.id}
-          className="nav-item"
-          name="child"
-          value={child.id}
-        >
-          <img className="avatar small" src={child.picture} alt="" />
-          {child.name}
-        </button>
-      ))}
-    </ClassicForm>
+    <label className="child-switch">
+      {face}
+      <ChevronDown size={18} aria-hidden="true" />
+      <select
+        aria-label={t("Child")}
+        value={child.slug}
+        onChange={(event) => {
+          setChild(event.target.value);
+          const [, page] = pathname.match(/^\/children\/[^/]+\/(.*)$/) ?? [];
+          if (page !== undefined) {
+            navigate(`/children/${event.target.value}/${page}`);
+          }
+        }}
+      >
+        {session.children.map((other) => (
+          <option key={other.slug} value={other.slug}>
+            {other.name}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
@@ -116,37 +137,38 @@ function SwitchToClassic() {
 }
 
 function MainNavigation() {
-  const { session, can } = useSession();
+  const { session, can, child } = useSession();
   const isStaff = session.user.is_staff;
+  const base = child && `/children/${child.slug}/`;
 
   return (
     <nav className="main-navigation" aria-label={t("Menu")}>
       <SwitchToClassic />
-      <NavLink className="nav-item wide-only" to="/dashboard/">
-        <LayoutDashboard size={20} aria-hidden="true" />
-        {t("Dashboard")}
+      <NavLink
+        className="nav-item wide-only"
+        to={base ? `${base}dashboard/` : "/dashboard/"}
+      >
+        <House size={18} aria-hidden="true" />
+        {t("Home")}
       </NavLink>
-      <NavLink className="nav-item wide-only" to="/timeline/">
-        <History size={20} aria-hidden="true" />
-        {t("Timeline")}
-      </NavLink>
-      {can("core.view_timer") && (
-        <NavLink className="nav-item wide-only" to="/timers/">
-          <TimerIcon size={20} aria-hidden="true" />
-          {t("Timers")}
+      {base && (
+        <>
+          <NavLink className="nav-item wide-only" to={base} end>
+            <History size={18} aria-hidden="true" />
+            {t("Timeline")}
+          </NavLink>
+          <NavLink className="nav-item" to={`${base}reports`}>
+            <ChartLine size={18} aria-hidden="true" />
+            {t("Reports")}
+          </NavLink>
+        </>
+      )}
+      {session.children.length !== 1 && (
+        <NavLink className="nav-item" to="/timeline/">
+          <Users size={18} aria-hidden="true" />
+          {t("Timeline of all children")}
         </NavLink>
       )}
-
-      {session.timers.map((timer) => (
-        <NavLink
-          key={timer.id}
-          className="nav-item running"
-          to={`/timers/${timer.id}/`}
-        >
-          <span className="nav-label">{timer.title}</span>
-          <Elapsed seconds={timer.elapsed} />
-        </NavLink>
-      ))}
 
       {navigation.map(({ title, items }) => (
         <section key={title}>
@@ -166,6 +188,13 @@ function MainNavigation() {
           )}
         </section>
       ))}
+
+      {can("core.view_timer") && (
+        <NavLink className="nav-item" to="/timers/">
+          <TypeIcon type="timer" />
+          {t("Timers")}
+        </NavLink>
+      )}
 
       <section>
         <h3>{session.user.name}</h3>
@@ -220,100 +249,99 @@ function MainNavigation() {
   );
 }
 
+/** Everything that can be added, the most usual first. */
 function AddMenu() {
-  const { can } = useSession();
+  const { can, child } = useSession();
+  const query = child ? `?child=${child.slug}` : "";
   return (
     <>
-      <div className="add-grid">
-        {quickAdd
-          .filter((item) => can(permission(item, "add")))
-          .flatMap((item) => [
-            <NavLink
-              key={item.path}
-              className="add-item"
-              to={`/${item.path}/add/`}
-            >
-              <item.icon aria-hidden="true" />
-              {t(item.singular)}
-            </NavLink>,
-            item.path === "feedings" && (
-              <NavLink
-                key="bottle"
-                className="add-item"
-                to="/feedings/bottle/add/"
-              >
-                <Milk aria-hidden="true" />
-                {t("Bottle Feeding")}
-              </NavLink>
-            ),
-          ])}
-        {navigation[1].items
+      {child && <LogPad child={child} all />}
+      <div className="keys even">
+        {[byPath.notes, ...navigation[1].items]
           .filter((item) => can(permission(item, "add")))
           .map((item) => (
             <NavLink
               key={item.path}
-              className="add-item wide-only"
-              to={`/${item.path}/add/`}
+              className="key"
+              to={`/${item.path}/add/${query}`}
             >
-              <item.icon aria-hidden="true" />
+              <TypeIcon type={item.model} />
               {t(item.singular)}
             </NavLink>
           ))}
       </div>
-      <QuickTimers />
     </>
   );
 }
 
-export function Layout() {
-  const { session, can } = useSession();
-  const canAdd = [...quickAdd, ...navigation[1].items, byPath.timers].some(
-    (item) => can(permission(item, "add")),
+/** The timers that are running, on every page, each one tap from saved. */
+function RunningTimers() {
+  const { session } = useSession();
+  if (!session.timers.length) return null;
+  return (
+    <section className="dock" aria-label={t("Timers")}>
+      <ul className="running-list">
+        {session.timers.map((timer) => (
+          <RunningTimer key={timer.id} timer={timer} />
+        ))}
+      </ul>
+    </section>
   );
-  const location = useLocation();
+}
+
+/** A form is the only thing on the screen, with its own buttons below it. */
+const FORM = /\/(add|edit|delete|\d+)\/?$/;
+
+export function Layout() {
+  const { can, child, clear } = useSession();
+  const canAdd = [...quickAdd, ...navigation[1].items].some((item) =>
+    can(permission(item, "add")),
+  );
+  const canTime = can("core.view_timer") && can("core.add_timer");
+  const { pathname } = useLocation();
+  const isForm = FORM.test(pathname) && !pathname.startsWith("/timers/");
   const menu = useRef<HTMLDialogElement>(null);
   const add = useRef<HTMLDialogElement>(null);
-  const [wide, setWide] = useState(
-    () => window.matchMedia("(min-width: 60rem)").matches,
-  );
-
-  useEffect(() => {
-    const query = window.matchMedia("(min-width: 60rem)");
-    const update = () => setWide(query.matches);
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
+  const time = useRef<HTMLDialogElement>(null);
+  const wide = useMedia("(min-width: 60rem)");
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [location.pathname]);
-
-  const brand = (
-    <NavLink className="brand" to="/dashboard/">
-      <img src={config.logo} width="28" height="28" alt="" />
-      Baby Buddy
-    </NavLink>
-  );
+    // They would be over the buttons of a form.
+    if (isForm) clear();
+  }, [pathname, isForm, clear]);
 
   return (
     <div className="layout">
       {wide ? (
         <aside className="sidebar">
-          {brand}
-          {canAdd && (
-            <button
-              className="button primary"
-              onClick={() => add.current?.showModal()}
-            >
-              <Plus size={18} aria-hidden="true" />
-              {t("Add")}
-            </button>
-          )}
+          <ChildSwitch />
+          <div className="sidebar-actions">
+            {canAdd && (
+              <button
+                className="button primary"
+                onClick={() => add.current?.showModal()}
+              >
+                <Plus size={18} aria-hidden="true" />
+                {t("Add")}
+              </button>
+            )}
+            {canTime && (
+              <button
+                className="button"
+                onClick={() => time.current?.showModal()}
+              >
+                <TimerIcon size={18} aria-hidden="true" />
+                {t("Timer")}
+              </button>
+            )}
+          </div>
+          <RunningTimers />
           <MainNavigation />
         </aside>
       ) : (
         <header className="top-bar">
-          {brand}
+          <ChildSwitch />
           <button
             className="icon-button"
             onClick={() => menu.current?.showModal()}
@@ -325,41 +353,47 @@ export function Layout() {
       )}
 
       <main>
-        <ErrorBoundary key={location.pathname}>
+        <ErrorBoundary key={pathname}>
           <Outlet />
         </ErrorBoundary>
       </main>
 
       {!wide && (
         <>
-          <nav className="tab-bar" aria-label="Baby Buddy">
-            <NavLink to="/dashboard/">
-              <LayoutDashboard aria-hidden="true" />
-              {t("Dashboard")}
-            </NavLink>
-            <NavLink to="/timeline/">
-              <History aria-hidden="true" />
-              {t("Timeline")}
-            </NavLink>
-            {canAdd && (
-              <button
-                className="tab-add"
-                onClick={() => add.current?.showModal()}
-              >
-                <CirclePlus aria-hidden="true" />
-                {t("Add")}
-              </button>
-            )}
-            {can("core.view_timer") && (
-              <NavLink to="/timers/">
-                <byPath.timers.icon aria-hidden="true" />
-                {t("Timers")}
-                {session.timers.length > 0 && (
-                  <span className="count">{session.timers.length}</span>
+          {!isForm && (
+            <div className="foot">
+              <RunningTimers />
+              <nav className="tab-bar" aria-label="Baby Buddy">
+                <NavLink
+                  to={
+                    child ? `/children/${child.slug}/dashboard/` : "/dashboard/"
+                  }
+                >
+                  <House aria-hidden="true" />
+                  {t("Home")}
+                </NavLink>
+                <NavLink
+                  to={child ? `/children/${child.slug}/` : "/timeline/"}
+                  end
+                >
+                  <History aria-hidden="true" />
+                  {t("Timeline")}
+                </NavLink>
+                {canTime && (
+                  <button onClick={() => time.current?.showModal()}>
+                    <TimerIcon aria-hidden="true" />
+                    {t("Timer")}
+                  </button>
                 )}
-              </NavLink>
-            )}
-          </nav>
+                {canAdd && (
+                  <button onClick={() => add.current?.showModal()}>
+                    <Plus aria-hidden="true" />
+                    {t("Add")}
+                  </button>
+                )}
+              </nav>
+            </div>
+          )}
           <Sheet dialog={menu} label={t("Menu")} className="side">
             <MainNavigation />
           </Sheet>
@@ -368,6 +402,9 @@ export function Layout() {
 
       <Sheet dialog={add} label={t("Add")}>
         <AddMenu />
+      </Sheet>
+      <Sheet dialog={time} label={t("Start Timer")}>
+        <StartTimer child={child} />
       </Sheet>
       <Toasts />
     </div>

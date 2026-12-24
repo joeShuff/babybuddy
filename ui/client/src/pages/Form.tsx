@@ -1,10 +1,12 @@
 import { Link, useLocation, useNavigate } from "react-router";
+import { Plus, Trash2 } from "lucide-react";
+import type { Result } from "../api";
 import { EntryForm } from "../components/EntryForm";
 import { PageHeader, PageState } from "../components/ui";
 import { t } from "../i18n";
-import type { Resource } from "../resources";
-import { useData } from "../session";
-import type { FormPayload } from "../types";
+import { isEntry, permission, type Resource } from "../resources";
+import { useData, useSession } from "../session";
+import type { Child, FormPayload } from "../types";
 
 /** Go back to where the form was opened from, or to `path`. */
 export function CancelLink({ path }: { path: string }) {
@@ -26,16 +28,85 @@ export function CancelLink({ path }: { path: string }) {
   );
 }
 
+/** Pick what was given, to start from the last time. */
+function MedicationPicker({ child }: { child: Child }) {
+  const query = `?child=${child.slug}`;
+  return (
+    <div className="narrow">
+      <PageHeader
+        title={t("Add a Medication Entry")}
+        back={{ path: "/medication/", label: t("Medication") }}
+      />
+      <ul className="picker">
+        {child.habits!.medications.map((medication) => (
+          <li key={medication.id}>
+            {/* Going back skips the picker. */}
+            <Link to={`${query}&like=${medication.id}`} replace>
+              <strong>{medication.name}</strong>
+              <span className="dose">{medication.dosage}</span>
+              <small>
+                {medication.since}
+                {medication.next && (
+                  <b>
+                    {t("Next dose at %(next_time)s", {
+                      next_time: medication.next,
+                    })}
+                  </b>
+                )}
+              </small>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <Link className="button" to={`${query}&new=1`} replace>
+        <Plus size={18} aria-hidden="true" />
+        {t("Something else")}
+      </Link>
+    </div>
+  );
+}
+
 /** Add or update an entry. */
-export function FormPage({
+export function FormPage(props: { resource: Resource; title?: string }) {
+  const { pathname, search } = useLocation();
+  const { session, child: current } = useSession();
+  const params = new URLSearchParams(search);
+  const isNew = pathname.endsWith("/add/") || pathname.endsWith("/add");
+  const child =
+    session.children.find((item) => item.slug === params.get("child")) ??
+    current;
+
+  if (isNew && isEntry(props.resource) && child && !params.has("child")) {
+    params.set("child", child.slug);
+  }
+  if (
+    isNew &&
+    props.resource.model === "medication" &&
+    child?.habits?.medications.length &&
+    !params.has("like") &&
+    !params.has("new")
+  ) {
+    return <MedicationPicker child={child} />;
+  }
+  const path = `${pathname}${params.size ? `?${params}` : ""}`;
+  // Start over when moving from one form to another.
+  return <EntryPage key={path} {...props} path={path} isNew={isNew} />;
+}
+
+function EntryPage({
   resource,
   title,
+  path,
+  isNew,
 }: {
   resource: Resource;
   title?: string;
+  path: string;
+  isNew: boolean;
 }) {
-  const { pathname, search } = useLocation();
-  const path = pathname + search;
+  const { pathname, state, key } = useLocation();
+  const navigate = useNavigate();
+  const { can, announce, refresh } = useSession();
   const { data, error, reload } = useData<FormPayload>(path);
   if (!data?.form) return <PageState error={error} reload={reload} />;
 
@@ -45,13 +116,32 @@ export function FormPage({
       ? t(resource.update)
       : `${t("Update")} ${data.object}`
     : t(title ?? resource.add);
+  // After an entry it goes on where it was opened. Others have their own page.
+  const entry = isEntry(resource) && {
+    onMessages: (result: Result) => announce(result, resource.path),
+    onSuccess: async () => {
+      await refresh();
+      if (key === "default") navigate("/dashboard/");
+      else navigate(-1);
+    },
+  };
 
   return (
     <div className="narrow">
       <PageHeader
         title={heading}
         back={{ path: list, label: t(resource.title) }}
-      />
+      >
+        {!isNew && isEntry(resource) && can(permission(resource, "delete")) && (
+          <Link
+            className="icon-button"
+            to={`${pathname.replace(/\/$/, "")}/delete/`}
+            aria-label={t("Delete")}
+          >
+            <Trash2 size={20} />
+          </Link>
+        )}
+      </PageHeader>
       {data.locked && (
         <div className="alert">
           <p>{t("User locked.")}</p>
@@ -61,13 +151,15 @@ export function FormPage({
         </div>
       )}
       <EntryForm
-        // Start over when moving from one form to another.
-        key={path}
         form={data.form}
         path={path}
+        resource={resource.path}
+        isNew={isNew}
+        initialErrors={state?.errors}
         submitLabel={
-          resource.model === "timer" && !data.object ? t("Start") : t("Submit")
+          resource.model === "timer" && isNew ? t("Start") : t("Save")
         }
+        {...entry}
       >
         <CancelLink path={list} />
       </EntryForm>

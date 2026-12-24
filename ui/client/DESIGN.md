@@ -8,44 +8,49 @@ and change it on purpose.
 
 - Shape: app screen. This is a tool for tired people with one free hand, often in
   the dark.
-- Theme: Ribbon, in the "two in the morning" colors. Genre: atmospheric.
-- Axes: dark / grotesk-sans / warm. Posture: restrained.
+- First rule: what people do ten times a day takes one tap, and can be changed or
+  undone after. A form is for what is different this time.
+- Theme: Dose, light by day and dark when the device is. Genre: modern-minimal.
+- Axes: light / grotesk-sans / chromatic green. Posture: restrained.
 
 ## Tokens
 
-`src/tokens.css` is the source of truth. No color, font or spacing outside it.
+`src/tokens.css` is the source of truth. No color, font or spacing outside it, and
+every color has a day and a night value.
 
-- **Paper** is blue-black, in three steps. Lighter is nearer.
-- **Ink** is warm white, **muted** is for everything that supports a figure.
-- **The accent** is one amber light. It is for the main action, the current tab,
-  what is running now, and the selected day or choice. Kinds of entries do not have colors,
-  they have icons.
+- **Paper** is a warm white, or a green black at night, in three steps.
+- **Muted** is for everything that supports a figure.
+- **The accent** is one green. It is for the main action, the current tab, what is
+  running now, and the selected day or choice.
+- **Plastics** (`--plastic-*`) are the material of a key, by kind of entry. They
+  are only for keys, and always next to an icon or a label that says the same.
 - **Tags** have the color a person chose, only in a dot next to the name.
 - **Series** in a graph use `--color-chart-1` to `6`, in that order. Check any
-  change with a tool for color blindness, on the background of a panel.
-- **Display** is Instrument Sans at 400, for page titles and figures, and at 500
-  for small titles. **Body** is Figtree at 400 and 500.
+  change with a tool for color blindness, on the paper of both modes.
+- **Display** is Schibsted Grotesk, for titles and figures. **Body** is Instrument
+  Sans. **Label** is DM Mono, for clocks, times ago and doses on a key.
 
 ## Building blocks
 
-- **The ledger** is what Baby Buddy is known by: rows on hairlines, with how long
-  ago first, then what it was, then edit and add.
-- **The faders** show the last days as levels in a dark bed, on one raised panel.
+- **The log** is what Baby Buddy is known by: a row per kind of entry, with what
+  was last, how long ago, and moulded keys that save on one tap. The clear key
+  with a plus opens the form.
+- **The dock** has the running timers, on every page. Stop saves the entry.
+- **The day bars** show the last days of a kind of entry, with today in green.
 - **Records** are everything else: a title on a rule, without a box.
-- **Lists** are rows on hairlines too. With less room, the first cell of a row is its
-  title and the others are labelled facts below it. Empty ones are left out.
-- **Forms** are one narrow column. A choice is a row of pills, so that it takes
-  one tap.
-- **The clock** of a timer is the largest figure there is, on the one panel.
-- A raised surface is for things to press, and for one panel per page. Never a
-  card in a card, and never a wall of cards.
+- **Lists** are dense rows on hairlines, and a table when there is room.
+- **Forms** are one narrow column. A choice is a row of keys, and a time has keys
+  for now and a little earlier. Notes, tags and other extras are folded away,
+  unless they have a value.
+- **Toasts** say what was saved, with Edit and Undo. They go away when a form
+  opens, so that they never cover its buttons.
+- Never a card in a card, and never a wall of cards.
 - Parts of a whole use the three `--color-part-*` steps, always with their
   numbers in text.
 
 ## Controls
 
-- Primary: amber, pill, one per page. Secondary: a machined pill of the same
-  height. Icon buttons have no surface. All are at least 44px to touch.
+- Primary: green, one per page. Everything to touch is at least 44px.
 - Deleting is the only red button, and only on the page that asks for it.
 - A field has a border in `--color-edge`, and a focus ring.
 
@@ -65,5 +70,5 @@ and change it on purpose.
 With the development server running and a signed in page:
 
 ```
-node <hallmark>/scripts/sloplint.mjs ui/client/src --genre atmospheric --scope app --render --url <page>
+node <hallmark>/scripts/sloplint.mjs ui/client/src --genre modern-minimal --scope app --render --url <page>
 ```

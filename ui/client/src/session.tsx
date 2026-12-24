@@ -17,19 +17,49 @@ import {
 } from "./api";
 import { config } from "./config";
 import { t } from "./i18n";
-import type { Session } from "./types";
+import { byPath, permission } from "./resources";
+import type { Child, Session, Timer } from "./types";
 
-interface Toast extends Message {
+export interface Notice extends Message {
+  actions?: { label: string; run: () => void }[];
+}
+
+interface Toast extends Notice {
   id: number;
+}
+
+/** An entry to save without filling in its form. */
+export interface QuickEntry {
+  /** The path of the kind of entry. */
+  resource: string;
+  /** The path of its form, if that is another one. */
+  form?: string;
+  /** Where the values come from: a child, a timer or an entry to repeat. */
+  params: Record<string, string | number | undefined>;
+  /** What is different. */
+  data?: Record<string, string>;
+  /** The timer that this ends. */
+  timer?: Timer;
 }
 
 interface SessionContext {
   session: Session;
   toasts: Toast[];
   can: (permission: string) => boolean;
+  /** The child that entries are for, unless something else is chosen. */
+  child?: Child;
+  setChild: (slug: string) => void;
   refresh: () => Promise<void>;
-  notify: (messages: Message[]) => void;
+  notify: (messages: Notice[]) => void;
   dismiss: (id: number) => void;
+  /** Take away all messages but errors. */
+  clear: () => void;
+  /** Tell that an entry was added, with ways to change or undo it. */
+  announce: (result: Result, resource: string, timer?: Timer) => void;
+  /** Save an entry, or open its form when something is missing. */
+  log: (entry: QuickEntry) => Promise<void>;
+  /** Whether an entry is being saved. */
+  logging: boolean;
 }
 
 const Context = createContext<SessionContext>(null!);
@@ -38,6 +68,12 @@ export const useSession = () => useContext(Context);
 
 /** Fired to reload the data on the current page. */
 export const REFRESH = "babybuddy:refresh";
+
+const CHILD_KEY = "babybuddy:child";
+
+/** How long messages stay, in milliseconds. Longer with something to press. */
+const SHOW_MESSAGE = 5000;
+const SHOW_ACTIONS = 12000;
 
 let toastId = 0;
 
@@ -59,6 +95,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState(signedOut);
   const [failed, setFailed] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [slug, setSlug] = useState(() => localStorage.getItem(CHILD_KEY));
+  const [logging, setLogging] = useState(false);
+  const isLogging = useRef(false);
+  const navigate = useNavigate();
+
+  const setChild = useCallback((value: string) => {
+    localStorage.setItem(CHILD_KEY, value);
+    setSlug(value);
+  }, []);
 
   const dismiss = useCallback(
     (id: number) => setToasts((all) => all.filter((toast) => toast.id !== id)),
@@ -66,14 +111,26 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const notify = useCallback(
-    (messages: Message[]) => {
+    (messages: Notice[]) => {
+      if (!messages.length) return;
       const added = messages.map((message) => ({ ...message, id: ++toastId }));
-      setToasts((all) => [...all, ...added]);
+      // Only the last one, so that they never cover what is being pressed.
+      setToasts(added);
       added
         .filter((toast) => toast.level !== "error")
-        .forEach((toast) => setTimeout(() => dismiss(toast.id), 6000));
+        .forEach((toast) =>
+          setTimeout(
+            () => dismiss(toast.id),
+            toast.actions?.length ? SHOW_ACTIONS : SHOW_MESSAGE,
+          ),
+        );
     },
     [dismiss],
+  );
+
+  const clear = useCallback(
+    () => setToasts((all) => all.filter((toast) => toast.level === "error")),
+    [],
   );
 
   const refresh = useCallback(async () => {
@@ -100,6 +157,85 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [refresh]);
 
+  const can = (permission: string) =>
+    !!session?.permissions.includes(permission);
+
+  const notifyError = (text = t("Something went wrong. Please try again.")) =>
+    notify([{ level: "error", text }]);
+
+  const undo = async (path: string, timer?: Timer) => {
+    try {
+      if (timer) {
+        // Before the entry is deleted, so that the time is never lost.
+        const body = new FormData();
+        body.set("name", timer.label);
+        body.set("start", timer.start);
+        if (timer.child) body.set("child", String(timer.child.id));
+        const result = await request(apiUrl("/timers/add/"), body);
+        if (!result.redirect) throw new Error();
+      }
+      const result = await request(apiUrl(`${path}delete/`), new FormData());
+      if (!result.redirect) throw new Error();
+      notify([{ level: "success", text: t("Undone.") }]);
+    } catch {
+      notifyError();
+    }
+    window.dispatchEvent(new Event(REFRESH));
+  };
+
+  const announce = (result: Result, resource: string, timer?: Timer) => {
+    const path = `/${resource}/${result.saved}/`;
+    const model = byPath[resource];
+    const actions: Notice["actions"] = [];
+    if (result.saved && can(permission(model, "change"))) {
+      actions.push({ label: t("Edit"), run: () => navigate(path) });
+    }
+    if (
+      result.saved &&
+      can(permission(model, "delete")) &&
+      (!timer || can("core.add_timer"))
+    ) {
+      actions.push({ label: t("Undo"), run: () => undo(path, timer) });
+    }
+    notify(result.messages.map((message) => ({ ...message, actions })));
+  };
+
+  const log = async ({
+    resource,
+    form = resource,
+    params,
+    data = {},
+    timer,
+  }: QuickEntry) => {
+    // State is too late for the second of two quick taps.
+    if (isLogging.current) return;
+    isLogging.current = true;
+    setLogging(true);
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([name, value]) => {
+      if (value !== undefined) query.set(name, String(value));
+    });
+    const body = new FormData();
+    Object.entries(data).forEach(([name, value]) => body.set(name, value));
+    try {
+      const path = `/${form}/add/?${query}`;
+      const result = await request(apiUrl(`${path}&quick=1`), body);
+      if (result.redirect) {
+        announce(result, resource, timer);
+        window.dispatchEvent(new Event(REFRESH));
+      } else if (result.errors) {
+        navigate(path, { state: { errors: result.errors } });
+      } else {
+        notifyError(result.data.detail);
+      }
+    } catch {
+      notifyError();
+    } finally {
+      isLogging.current = false;
+      setLogging(false);
+    }
+  };
+
   if (!session) {
     return failed ? (
       <div className="state">
@@ -123,7 +259,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         refresh,
         notify,
         dismiss,
-        can: (permission) => session.permissions.includes(permission),
+        clear,
+        can,
+        child:
+          session.children.find((child) => child.slug === slug) ??
+          session.children[0],
+        setChild,
+        announce,
+        log,
+        logging,
       }}
     >
       {children}
@@ -200,11 +344,14 @@ export function useSubmit() {
       path: string,
       body: FormData,
       onSuccess?: (redirect: string) => void,
+      /** Shows the messages in another way. */
+      onMessages: (result: Result) => void = (result) =>
+        notify(result.messages),
     ): Promise<Result | undefined> => {
       setBusy(true);
       try {
         const result = await request(apiUrl(path), body);
-        notify(result.messages);
+        onMessages(result);
         if (result.redirect) {
           if (onSuccess) {
             onSuccess(result.redirect);

@@ -46,7 +46,7 @@ export function ReportListPage() {
   if (!data) return <PageState error={error} reload={reload} />;
   return (
     <>
-      <ChildHeader child={data.child} />
+      <ChildHeader child={data.child} title={t("Reports")} />
       <ul className="link-list">
         {REPORTS.filter(([, , model]) =>
           can(`core.view_${model.replace("_", "")}`),
@@ -154,7 +154,7 @@ function Graph({
         rangeselector: {
           ...options.rangeselector,
           bgcolor: color("--color-paper-3"),
-          activecolor: color("--metal-hi"),
+          activecolor: color("--color-accent-soft"),
           x: 0,
           y: 1.02,
           yanchor: "bottom",
@@ -175,7 +175,7 @@ function Graph({
             ...(trace.type === "bar" && {
               marker: {
                 ...recolor(trace.marker, colors),
-                line: { color: color("--color-paper-2"), width: 1 },
+                line: { color: color("--color-paper"), width: 1 },
               },
             }),
           })),
@@ -224,7 +224,7 @@ function Graph({
   }, [figure, colors]);
 
   return (
-    <div className="panel graph">
+    <div className="graph">
       {state === "loading" && <PageState />}
       {state === "failed" && <p>{t("The graph could not be loaded.")}</p>}
       <div ref={element} style={{ height: figure.layout.height }} />

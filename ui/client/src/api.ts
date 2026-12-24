@@ -12,6 +12,8 @@ export interface Result {
   messages: Message[];
   redirect?: string;
   errors?: Errors;
+  /** The id of the entry that was added. */
+  saved?: number;
 }
 
 let csrfToken = "";
@@ -46,6 +48,7 @@ export async function request(url: string, body?: FormData): Promise<Result> {
     messages: data.messages ?? [],
     redirect: data.redirect,
     errors: data.errors,
+    saved: data.saved,
   };
 }
 

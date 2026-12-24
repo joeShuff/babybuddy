@@ -1,16 +1,9 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { Link, useLocation } from "react-router";
-import { CircleCheck, Pencil, Plus } from "lucide-react";
-import { ChildFacts, ChildHeader } from "../components/ChildHeader";
-import { Elapsed } from "../components/Elapsed";
-import {
-  NextIcon,
-  PageHeader,
-  PageState,
-  PreviousIcon,
-  Stepper,
-  TypeIcon,
-} from "../components/ui";
+import { Link, Navigate, useLocation } from "react-router";
+import { Plus } from "lucide-react";
+import { ChildHeader } from "../components/ChildHeader";
+import { LogPad } from "../components/Log";
+import { NextIcon, PageState, PreviousIcon, Stepper } from "../components/ui";
 import { t } from "../i18n";
 import { byPath, permission } from "../resources";
 import { useData, useSession } from "../session";
@@ -32,7 +25,7 @@ function useAutoRefresh(reload: () => void) {
   }, [reload, session.refresh]);
 }
 
-/** Totals per day, as levels. Select a day to see its total. */
+/** Totals per day, as bars. Select a day to see its total. */
 function Days({ card }: { card: Card }) {
   // Days are in order from today to a week ago.
   const [selected, setSelected] = useState(0);
@@ -40,45 +33,36 @@ function Days({ card }: { card: Card }) {
   const max = Math.max(...days.map((day) => day.value), 0);
   const day = days[selected];
   return (
-    <article className="level-row">
-      <header>
-        <Title card={card} />
-        <p className="headline">{day.text}</p>
-        <p className="facts">
-          <span>{day.label}</span>
-          <span>{day.count}</span>
-        </p>
-      </header>
-      <div className="faders">
+    <article className="day-row">
+      <h2>
+        <Link to={card.path!}>{card.title}</Link>
+      </h2>
+      <div className="bars">
         {days
-          .map((item, index) => {
-            const fraction = max && item.value / max;
-            return (
-              <button
-                key={index}
-                onClick={() => setSelected(index)}
-                onPointerEnter={(event) => {
-                  if (event.pointerType === "mouse") setSelected(index);
-                }}
-                aria-pressed={index === selected}
-                aria-label={`${item.label}: ${item.text}`}
-              >
-                <span
-                  style={
-                    {
-                      "--fraction": fraction,
-                      "--level": `${fraction * 100}%`,
-                    } as CSSProperties
-                  }
-                />
-              </button>
-            );
-          })
+          .map((item, index) => (
+            <button
+              key={index}
+              onClick={() => setSelected(index)}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") setSelected(index);
+              }}
+              aria-pressed={index === selected}
+              aria-label={`${item.label}: ${item.text}`}
+            >
+              <span
+                style={
+                  {
+                    "--level": `${max && (item.value / max) * 100}%`,
+                  } as CSSProperties
+                }
+              />
+            </button>
+          ))
           .reverse()}
       </div>
-      <p className="scale" aria-hidden="true">
-        <span>{days[days.length - 1].label}</span>
-        <span>{days[0].label}</span>
+      <p className="total">
+        <span className="headline">{day.text}</span>
+        <small>{[day.label, day.count].filter(Boolean).join(", ")}</small>
       </p>
     </article>
   );
@@ -189,30 +173,6 @@ function Notes({ card }: { card: Card }) {
   );
 }
 
-function RunningTimers({ card, child }: { card: Card; child?: Child }) {
-  return (
-    <section className="running-timers">
-      <header>
-        <Title card={card} />
-        <AddButton card={card} child={child} />
-      </header>
-      <ul>
-        {card.timers!.map((timer) => (
-          <li key={timer.id}>
-            <Link to={`/timers/${timer.id}/`}>
-              <span>
-                <strong>{timer.title}</strong>
-                <small>{timer.started}</small>
-              </span>
-              <Elapsed seconds={timer.elapsed} />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 function Title({ card }: { card: Card }) {
   return (
     <h2>{card.path ? <Link to={card.path}>{card.title}</Link> : card.title}</h2>
@@ -231,43 +191,6 @@ function AddButton({ card, child }: { card: Card; child?: Child }) {
     >
       <Plus size={22} />
     </Link>
-  );
-}
-
-/** How long ago something last happened, or how much today, with its details. */
-function LedgerRow({ card, child }: { card: Card; child?: Child }) {
-  const details = [card.subtitle, ...(card.lines ?? [])].filter(Boolean);
-  return (
-    <article className="ledger-row">
-      <TypeIcon type={card.type} />
-      <div className="what">
-        <Title card={card} />
-        <p className="facts">
-          {details.map((detail, index) => (
-            <span key={index}>{detail}</span>
-          ))}
-        </p>
-        {card.badge && (
-          <p className="badge">
-            <CircleCheck size={16} aria-hidden="true" />
-            {card.badge}
-          </p>
-        )}
-      </div>
-      <p className="headline">{card.headline ?? t("None")}</p>
-      <div className="actions">
-        {card.edit_path && (
-          <Link
-            className="icon-button"
-            to={card.edit_path}
-            aria-label={`${t("Edit")}: ${card.title}`}
-          >
-            <Pencil size={18} />
-          </Link>
-        )}
-        {card.kind !== "list" && <AddButton card={card} child={child} />}
-      </div>
-    </article>
   );
 }
 
@@ -293,114 +216,60 @@ function RecordSection({ card, child }: { card: Card; child?: Child }) {
   );
 }
 
-/**
- * How long ago things happened, next to the levels of the last days, followed by
- * everything else.
- */
-function Cards({ cards, child }: { cards: Card[]; child?: Child }) {
-  const running = cards.filter((card) => card.timers?.length);
-  const ledger = cards.filter((card) =>
-    ["last", "list", "timers"].includes(card.kind),
-  );
-  const days = cards.filter((card) => card.kind === "days");
-  const records = (...kinds: string[]) =>
-    cards.filter((card) => kinds.includes(card.kind));
-  // The weeks are the tallest, so they are not in the same column.
-  const weeks = records("split");
-  const columns = [
-    [...records("methods"), ...weeks.slice(1)],
-    [...weeks.slice(0, 1), ...records("notes")],
-    records("stats"),
-  ].filter((column) => column.length > 0);
-
-  return (
-    <>
-      <div className="overview">
-        <div>
-          {running.map((card) => (
-            <RunningTimers key={card.id} card={card} child={child} />
-          ))}
-          <div className="ledger">
-            {ledger
-              .filter((card) => !running.includes(card))
-              .map((card) => (
-                <LedgerRow key={card.id} card={card} child={child} />
-              ))}
-          </div>
-        </div>
-        {days.length > 0 && (
-          <section className="panel">
-            {days.map((card) => (
-              <Days key={card.id} card={card} />
-            ))}
-          </section>
-        )}
-      </div>
-      <div className="records">
-        {columns.map((column) => (
-          <div key={column[0].id}>
-            {column.map((card) => (
-              <RecordSection key={card.id} card={card} child={child} />
-            ))}
-          </div>
-        ))}
-      </div>
-    </>
-  );
-}
+/** The rest, for whoever looks for it. */
+const RECORDS = ["methods", "split", "notes", "stats"];
 
 export function ChildDashboardPage() {
   const { pathname } = useLocation();
+  const { session } = useSession();
   const { data, error, reload } = useData<{ child: Child; cards: Card[] }>(
     pathname,
   );
   useAutoRefresh(reload);
   if (!data) return <PageState error={error} reload={reload} />;
+
+  const { cards } = data;
+  // The session has what this child usually needs.
+  const child =
+    session.children.find((item) => item.id === data.child.id) ?? data.child;
+  const days = cards.filter(
+    (card) => card.kind === "days" && card.days!.some((day) => day.value),
+  );
+  const records = RECORDS.flatMap((kind) =>
+    cards.filter((card) => card.kind === kind),
+  );
   return (
-    <>
+    <div className="home">
       <ChildHeader child={data.child} />
-      <Cards cards={data.cards} child={data.child} />
-    </>
+      <LogPad child={child} cards={cards} />
+      {days.length > 0 && (
+        <section className="days">
+          {days.map((card) => (
+            <Days key={card.id} card={card} />
+          ))}
+        </section>
+      )}
+      <div className="records">
+        {records.map((card) => (
+          <RecordSection key={card.id} card={card} child={data.child} />
+        ))}
+      </div>
+    </div>
   );
 }
 
+/** Opens the page of the child that was last used. */
 export function DashboardPage() {
-  const { data, error, reload } = useData<{ children: Child[]; cards: Card[] }>(
-    "/dashboard/",
+  const { child } = useSession();
+  return child ? (
+    <Navigate to={`/children/${child.slug}/dashboard/`} replace />
+  ) : (
+    <NoChildren />
   );
-  useAutoRefresh(reload);
-  if (!data) return <PageState error={error} reload={reload} />;
-  return (
-    <>
-      <PageHeader title={t("Dashboard")} />
-      <div className="children">
-        {data.children.map((child) => {
-          const base = `/children/${child.slug}/`;
-          return (
-            <article key={child.id} className="child-row">
-              <img className="avatar" src={child.picture} alt="" />
-              <div>
-                <h2>
-                  <Link to={`${base}dashboard/`}>{child.name}</Link>
-                </h2>
-                <ChildFacts child={child} />
-              </div>
-              <nav aria-label={child.name}>
-                <Link className="button" to={`${base}dashboard/`}>
-                  {t("Dashboard")}
-                </Link>
-                <Link className="button" to={base}>
-                  {t("Timeline")}
-                </Link>
-                <Link className="button" to={`${base}reports`}>
-                  {t("Reports")}
-                </Link>
-              </nav>
-            </article>
-          );
-        })}
-      </div>
-      <Cards cards={data.cards} />
-    </>
-  );
+}
+
+/** The server redirects to the welcome page. */
+function NoChildren() {
+  const { error, reload } = useData("/dashboard/");
+  return <PageState error={error} reload={reload} />;
 }

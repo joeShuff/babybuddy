@@ -27,6 +27,10 @@ export interface Column {
   name: string;
   label: string;
   type?: ColumnType;
+  /** Whether the value needs its label to be understood. */
+  labelled?: boolean;
+  /** Only shown when there is room for a table. */
+  minor?: boolean;
 }
 
 export interface Resource {
@@ -51,7 +55,11 @@ export interface Resource {
 
 const child: Column = { name: "child", label: "Child", type: "child" };
 const tags: Column = { name: "tags", label: "Tags", type: "tags" };
-const previous: Column = { name: "previous", label: "Previous" };
+const previous: Column = {
+  name: "previous",
+  label: "Previous",
+  minor: true,
+};
 const duration: Column = { name: "duration", label: "Duration" };
 
 export const icons: Record<string, LucideIcon> = {
@@ -89,7 +97,7 @@ export const resources: Resource[] = [
       child,
       { name: "method", label: "Method" },
       { name: "type", label: "Type" },
-      { name: "amount", label: "Amount" },
+      { name: "amount", label: "Amount", labelled: true },
       duration,
       previous,
       tags,
@@ -109,7 +117,7 @@ export const resources: Resource[] = [
       child,
       { name: "contents", label: "Contents", type: "contents" },
       { name: "color", label: "Color" },
-      { name: "amount", label: "Amount" },
+      { name: "amount", label: "Amount", labelled: true },
       previous,
       tags,
     ],
@@ -125,7 +133,7 @@ export const resources: Resource[] = [
     empty: "No sleep entries found.",
     columns: [
       { name: "start", label: "Start" },
-      { name: "end", label: "End" },
+      { name: "end", label: "End", labelled: true },
       child,
       duration,
       previous,
@@ -144,7 +152,7 @@ export const resources: Resource[] = [
     empty: "No tummy time entries found.",
     columns: [
       { name: "start", label: "Start" },
-      { name: "end", label: "End" },
+      { name: "end", label: "End", labelled: true },
       child,
       duration,
       previous,
@@ -164,7 +172,7 @@ export const resources: Resource[] = [
     columns: [
       { name: "start", label: "Date" },
       child,
-      { name: "amount", label: "Amount" },
+      { name: "amount", label: "Amount", labelled: true },
       duration,
       previous,
       tags,
@@ -184,7 +192,11 @@ export const resources: Resource[] = [
       child,
       { name: "medication", label: "Medication Name" },
       { name: "dosage", label: "Dosage" },
-      { name: "next_dose_interval", label: "Next Dose Interval" },
+      {
+        name: "next_dose_interval",
+        label: "Next Dose Interval",
+        labelled: true,
+      },
       tags,
     ],
   },
@@ -299,7 +311,7 @@ export const resources: Resource[] = [
     columns: [
       { name: "first_name", label: "First Name" },
       { name: "last_name", label: "Last Name" },
-      { name: "born", label: "Birth Date" },
+      { name: "born", label: "Birth Date", labelled: true },
     ],
   },
   {
@@ -315,7 +327,7 @@ export const resources: Resource[] = [
       { name: "start", label: "Start" },
       { name: "name", label: "Name" },
       child,
-      { name: "user", label: "User" },
+      { name: "user", label: "User", labelled: true },
     ],
   },
   {
@@ -332,8 +344,8 @@ export const resources: Resource[] = [
     columns: [
       { name: "name", label: "Name" },
       { name: "color", label: "Color", type: "color" },
-      { name: "items", label: "Items Tagged" },
-      { name: "last_used", label: "Last Used" },
+      { name: "items", label: "Items Tagged", labelled: true },
+      { name: "last_used", label: "Last Used", labelled: true },
     ],
   },
   {
@@ -362,6 +374,10 @@ export const resources: Resource[] = [
 export const byPath = Object.fromEntries(
   resources.map((resource) => [resource.path, resource]),
 );
+
+/** Whether it is about something that happened to a child. */
+export const isEntry = (resource: Resource) =>
+  !["children", "timers", "tags", "users"].includes(resource.path);
 
 /** Get the name of a permission for a resource, e.g. "core.add_feeding". */
 export function permission(
@@ -404,8 +420,3 @@ export const navigation = [
   title,
   items: items.map((path) => byPath[path]),
 }));
-
-/** What a timer can be turned in to. */
-export const timerTargets = ["feedings", "pumping", "sleep", "tummy-time"].map(
-  (path) => byPath[path],
-);

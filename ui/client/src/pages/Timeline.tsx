@@ -14,7 +14,7 @@ export function ChildTimelinePage() {
   if (!data) return <PageState error={error} reload={reload} />;
   return (
     <>
-      <ChildHeader child={data.child} />
+      <ChildHeader child={data.child} title={t("Timeline")} />
       <Timeline data={data} />
     </>
   );

@@ -49,12 +49,13 @@ from babybuddy.templatetags.babybuddy import (
     user_is_locked,
     version_string,
 )
+from core import forms as core_forms
 from core import models
 from core import views as core_views
 from dashboard import views as dashboard_views
 from reports import views as reports_views
 
-from . import cards
+from . import cards, quick
 from .pages import COOKIE_NAME, NEW, has_page, with_query
 from .serializers import (
     client_path,
@@ -177,6 +178,9 @@ class JsonMixin:
       - messages are included, to be shown by the front end.
     """
 
+    # The id of the entry that was added, to edit it or to undo it.
+    saved = None
+
     def dispatch(self, request, *args, **kwargs):
         try:
             response = super().dispatch(request, *args, **kwargs)
@@ -185,7 +189,10 @@ class JsonMixin:
         except Http404:
             response = self.json({}, status=404)
         if isinstance(response, HttpResponseRedirect):
-            json_response = self.json({"redirect": client_path(response.url)})
+            data = {"redirect": client_path(response.url)}
+            if self.saved:
+                data["saved"] = self.saved
+            json_response = self.json(data)
             json_response.cookies = response.cookies
             response = json_response
         add_never_cache_headers(response)
@@ -243,6 +250,38 @@ class ListMixin(JsonMixin):
 
 
 class JsonFormMixin(JsonMixin):
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if self.is_add(form) and not form.is_bound:
+            form.initial.update(quick.get_initial(form, self.request))
+        return form
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        if "data" in kwargs and "quick" in self.request.GET:
+            unbound = self.get_form_class()(
+                **{
+                    key: dict(value) if key == "initial" else value
+                    for key, value in kwargs.items()
+                    if key not in ("data", "files")
+                }
+            )
+            if self.is_add(unbound):
+                unbound.initial.update(quick.get_initial(unbound, self.request))
+                kwargs["data"] = quick.fill_in(self.request, unbound, kwargs["data"])
+        return kwargs
+
+    @staticmethod
+    def is_add(form):
+        return isinstance(form, core_forms.CoreModelForm) and not form.instance.pk
+
+    def form_valid(self, form):
+        is_add = self.is_add(form)
+        response = super().form_valid(form)
+        if is_add:
+            self.saved = form.instance.pk
+        return response
+
     def render_to_response(self, context, **response_kwargs):
         form = context.get("form")
         if form is not None and form.is_bound:
@@ -415,7 +454,10 @@ class Session(JsonMixin, LoginRequiredMixin, View):
                 },
                 "permissions": self.get_permissions(user),
                 "children": [
-                    serialize_child(request, child)
+                    {
+                        **serialize_child(request, child),
+                        "habits": quick.get_habits(user, child),
+                    }
                     for child in models.Child.objects.all()
                 ],
                 "timers": (

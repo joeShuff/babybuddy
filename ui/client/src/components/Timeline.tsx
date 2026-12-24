@@ -1,5 +1,4 @@
 import { Link } from "react-router";
-import { Pencil } from "lucide-react";
 import { t } from "../i18n";
 import { useSession } from "../session";
 import type { Timeline as TimelineData, TimelineEvent } from "../types";
@@ -7,12 +6,19 @@ import { NextIcon, PreviousIcon, Stepper, Tags, TypeIcon } from "./ui";
 
 function Event({ event }: { event: TimelineEvent }) {
   const { can } = useSession();
+  const title = event.event || event.details[0];
   return (
     <li>
       <time>{event.time}</time>
       <TypeIcon type={event.type} />
       <div className="event">
-        <p>{event.event || event.details[0]}</p>
+        <p className="row-title">
+          {can(`core.change_${event.type}`) ? (
+            <Link to={event.edit_path}>{title}</Link>
+          ) : (
+            title
+          )}
+        </p>
         <p className="facts">
           {(event.event ? event.details : event.details.slice(1)).map(
             (detail) => (
@@ -29,19 +35,9 @@ function Event({ event }: { event: TimelineEvent }) {
               {t("%(since)s since previous", { since: event.since_previous })}
             </span>
           )}
-          <span>{event.since}</span>
         </p>
         {event.tags.length > 0 && <Tags tags={event.tags} />}
       </div>
-      {can(`core.change_${event.type}`) && (
-        <Link
-          className="icon-button"
-          to={event.edit_path}
-          aria-label={`${t("Edit")}: ${event.event || event.details[0]}`}
-        >
-          <Pencil size={18} />
-        </Link>
-      )}
     </li>
   );
 }
