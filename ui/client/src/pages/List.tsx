@@ -37,6 +37,13 @@ function Cell({ column, row }: { column: Column; row: any }) {
       return value ? (
         <Link to={`/children/${value.slug}/`}>{value.name}</Link>
       ) : null;
+    case "contents":
+      return (
+        <span className="facts">
+          {row.wet && <span>{t("Wet")}</span>}
+          {row.solid && <span>{t("Solid")}</span>}
+        </span>
+      );
     case "tags":
       return <Tags tags={value} />;
     default:
@@ -46,6 +53,7 @@ function Cell({ column, row }: { column: Column; row: any }) {
 
 /** Whether a cell is left out on a small screen. */
 function isEmpty(column: Column, row: any) {
+  if (column.type === "contents") return !row.wet && !row.solid;
   const value = row[column.name];
   return !value || value.length === 0;
 }

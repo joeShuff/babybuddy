@@ -1476,6 +1476,12 @@ input[type="checkbox"] {
   min-height: var(--hit);
 }
 
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-lg);
+}
+
 .pills {
   display: flex;
   flex-wrap: wrap;

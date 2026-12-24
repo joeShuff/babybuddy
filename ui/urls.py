@@ -36,6 +36,7 @@ page_patterns = [
     ),
     *entry_pages("feedings", "Feeding"),
     path("feedings/bottle/add/", views.json_view(core_views.BottleFeedingAdd)),
+    *entry_pages("changes", "DiaperChange"),
 ]
 
 urlpatterns = [
