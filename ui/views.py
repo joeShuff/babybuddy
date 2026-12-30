@@ -56,6 +56,7 @@ from dashboard import views as dashboard_views
 from reports import views as reports_views
 
 from . import cards, quick
+from .models import HomeLayout
 from .pages import COOKIE_NAME, NEW, has_page, with_query
 from .serializers import (
     client_path,
@@ -470,6 +471,7 @@ class Session(JsonMixin, LoginRequiredMixin, View):
                     if user.has_perm("core.view_timer")
                     else []
                 ),
+                "layout": HomeLayout.get_for(user),
                 "refresh": user.settings.dashboard_refresh_rate_milliseconds,
                 "version": version_string(),
             }
@@ -500,6 +502,28 @@ class Session(JsonMixin, LoginRequiredMixin, View):
         ]
         names += ["admin.add_user", "admin.change_user", "admin.delete_user"]
         return [name for name in names if user.has_perm(name)]
+
+
+class Layout(JsonMixin, LoginRequiredMixin, View):
+    """
+    Saves how the user arranged the home page. The front end knows the sections
+    and ignores any other, so only the size is checked here.
+    """
+
+    MAX_SECTIONS = 100
+    MAX_LENGTH = 50
+
+    def post(self, request):
+        layout = {part: request.POST.getlist(part) for part in HomeLayout.PARTS}
+        for ids in layout.values():
+            if len(ids) > self.MAX_SECTIONS or any(
+                len(section) > self.MAX_LENGTH for section in ids
+            ):
+                return self.json({}, status=400)
+        HomeLayout.objects.update_or_create(
+            user=request.user, defaults={"layout": layout}
+        )
+        return self.json({})
 
 
 class Login(JsonFormMixin, LoginView):

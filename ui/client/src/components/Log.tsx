@@ -360,25 +360,22 @@ function ChangeKeys({ child }: { child: Child }) {
   );
 }
 
-/** The rows that are always shown, and those only for families that use them. */
-const ALWAYS = ["feeding", "diaperchange", "sleep"];
-
 /**
  * Everything that happens many times a day, to log with one tap.
  */
 export function LogPad({
   child,
   cards = [],
-  all,
+  models,
 }: {
   child: Child;
   cards?: Card[];
-  /** Also show what was never logged before. */
-  all?: boolean;
+  /** Which rows to show, in order. By default all that can be added. */
+  models?: string[];
 }) {
   const { can } = useSession();
   if (!child.habits) return null;
-  const { used, medications } = child.habits;
+  const { medications } = child.habits;
   const byId = Object.fromEntries(cards.map((card) => [card.id, card]));
   const naps = byId._sleep_naps_day?.headline ?? undefined;
 
@@ -432,16 +429,11 @@ export function LogPad({
 
   return (
     <div className="log">
-      {Object.entries(rows)
-        .filter(([model]) =>
-          all
-            ? can(`core.add_${model}`)
-            : (ALWAYS.includes(model) || used.includes(model)) &&
-              (can(`core.view_${model}`) || can(`core.add_${model}`)),
-        )
-        .map(([model, row]) => (
-          <div key={model}>{row}</div>
-        ))}
+      {(
+        models ?? Object.keys(rows).filter((model) => can(`core.add_${model}`))
+      ).map((model) => (
+        <div key={model}>{rows[model]}</div>
+      ))}
     </div>
   );
 }

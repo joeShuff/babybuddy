@@ -18,7 +18,7 @@ import {
 import { config } from "./config";
 import { t } from "./i18n";
 import { byPath, permission } from "./resources";
-import type { Child, Session, Timer } from "./types";
+import type { Child, HomeLayout, Session, Timer } from "./types";
 
 export interface Notice extends Message {
   actions?: { label: string; run: () => void }[];
@@ -60,6 +60,8 @@ interface SessionContext {
   log: (entry: QuickEntry) => Promise<void>;
   /** Whether an entry is being saved. */
   logging: boolean;
+  /** Change the home page. */
+  saveLayout: (layout: HomeLayout) => void;
 }
 
 const Context = createContext<SessionContext>(null!);
@@ -85,6 +87,7 @@ const signedOut: Session | undefined = config.csrf
       permissions: [],
       children: [],
       timers: [],
+      layout: { order: [], show: [], hide: [] },
       refresh: null,
       version: "",
     }
@@ -98,6 +101,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [slug, setSlug] = useState(() => localStorage.getItem(CHILD_KEY));
   const [logging, setLogging] = useState(false);
   const isLogging = useRef(false);
+  const saving = useRef(Promise.resolve());
+  const savedLayout = useRef<HomeLayout>(undefined);
   const navigate = useNavigate();
 
   const setChild = useCallback((value: string) => {
@@ -139,6 +144,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const result = await request(`${config.base}session/`);
       if (result.status !== 200) throw new Error();
       setCsrfToken(result.data.csrf);
+      savedLayout.current = result.data.layout;
       setSession(result.data);
       setFailed(false);
       notify(result.messages);
@@ -236,6 +242,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const saveLayout = (layout: HomeLayout) => {
+    setSession((old) => old && { ...old, layout });
+    const body = new FormData();
+    Object.entries(layout).forEach(([part, ids]: [string, string[]]) =>
+      ids.forEach((id) => body.append(part, id)),
+    );
+    // One after the other, so that the last change is the one that is kept.
+    saving.current = saving.current.then(async () => {
+      try {
+        const result = await request(`${config.base}layout/`, body);
+        if (result.status !== 200) throw new Error();
+        savedLayout.current = layout;
+      } catch {
+        notifyError();
+        setSession((old) => old && { ...old, layout: savedLayout.current! });
+      }
+    });
+  };
+
   if (!session) {
     return failed ? (
       <div className="state">
@@ -268,6 +293,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         announce,
         log,
         logging,
+        saveLayout,
       }}
     >
       {children}

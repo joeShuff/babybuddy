@@ -202,6 +202,44 @@ class DashboardTestCase(UiTestCase):
         self.assertNotIn("pumping", types)
 
 
+class LayoutTestCase(UiTestCase):
+    default = {"order": [], "show": [], "hide": []}
+
+    def layout(self):
+        return self.get("/session/")["layout"]
+
+    def test_save_and_reset(self):
+        self.assertEqual(self.layout(), self.default)
+        layout = {
+            "order": ["sleep", "_statistics", "feeding"],
+            "show": ["pumping"],
+            "hide": ["_statistics"],
+        }
+        self.post("/layout/", layout)
+        self.assertEqual(self.layout(), layout)
+        self.post("/layout/")
+        self.assertEqual(self.layout(), self.default)
+
+    def test_each_user_has_their_own(self):
+        self.post("/layout/", {"hide": ["sleep"]})
+        # Also for those who can not change anything else.
+        self.client.force_login(self.create_user("reader", "READ_ONLY_GROUP_NAME"))
+        self.assertEqual(self.layout(), self.default)
+        self.post("/layout/", {"hide": ["feeding"]})
+        self.assertEqual(self.layout()["hide"], ["feeding"])
+        self.client.force_login(self.user)
+        self.assertEqual(self.layout()["hide"], ["sleep"])
+
+    def test_refuses_too_much(self):
+        self.post("/layout/", {"order": ["a"] * 101}, status=400)
+        self.post("/layout/", {"hide": ["a" * 51]}, status=400)
+        self.assertEqual(self.layout(), self.default)
+
+    def test_requires_login(self):
+        self.client.logout()
+        self.post("/layout/", {"hide": ["sleep"]}, status=401)
+
+
 class PageTestCase(UiTestCase):
     @classmethod
     def setUpTestData(cls):

@@ -21,7 +21,7 @@ import { LogPad, RunningTimer, StartTimer } from "./Log";
 import { ErrorBoundary, TypeIcon, Toasts, useMedia } from "./ui";
 
 /** A panel over the page. Closes on navigation, Escape and outside clicks. */
-function Sheet({
+export function Sheet({
   dialog,
   label,
   className = "",
@@ -255,7 +255,7 @@ function AddMenu() {
   const query = child ? `?child=${child.slug}` : "";
   return (
     <>
-      {child && <LogPad child={child} all />}
+      {child && <LogPad child={child} />}
       <div className="keys even">
         {[byPath.notes, ...navigation[1].items]
           .filter((item) => can(permission(item, "add")))

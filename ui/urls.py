@@ -85,6 +85,7 @@ page_patterns = [
 urlpatterns = [
     path("switch/", views.switch, name="switch"),
     path("session/", views.Session.as_view(), name="session"),
+    path("layout/", views.Layout.as_view(), name="layout"),
     path("catalog/<str:language>.js", views.catalog, name="catalog"),
     path("site.webmanifest", views.Manifest.as_view(), name="manifest"),
     path("api/", views.not_found, name="api-root"),
