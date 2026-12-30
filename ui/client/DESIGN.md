@@ -38,6 +38,9 @@ every color has a day and a night value.
 - **The dock** has the running timers, on every page. Stop saves the entry.
 - **The day bars** show the last days of a kind of entry, with today in green.
 - **Records** are everything else: a title on a rule, without a box.
+- **Home** is made of sections that a person can move and hide. Those of the same
+  kind join up when they are next to each other. Everything is shown until they
+  choose, except rows for what a family never logged.
 - **Lists** are dense rows on hairlines, and a table when there is room.
 - **Forms** are one narrow column. A choice is a row of keys, and a time has keys
   for now and a little earlier. Notes, tags and other extras are folded away,

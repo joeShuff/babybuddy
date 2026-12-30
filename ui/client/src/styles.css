@@ -1100,6 +1100,83 @@ main > h1 {
   padding: var(--space-2xs) 0;
 }
 
+/* What is on the home page */
+
+:is(.days, .records) + .log {
+  border-top: 1px solid var(--color-ink);
+}
+
+.records + :is(.days, .log) {
+  margin-top: var(--space-lg);
+}
+
+.arrange-button {
+  margin-top: var(--space-lg);
+  padding: 0;
+}
+
+.arrange {
+  margin-bottom: var(--space-xs);
+}
+
+.arrange li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--hit);
+  border-top: 1px solid var(--color-rule);
+  background: var(--color-paper);
+  translate: 0 var(--shift);
+}
+
+.arrange[data-dragging] li:not([data-dragged]) {
+  transition: translate var(--dur-short) var(--ease-out);
+}
+
+.arrange [data-dragged] {
+  z-index: 1;
+  box-shadow: var(--shadow-lift);
+}
+
+.arrange label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  height: 100%;
+  cursor: pointer;
+}
+
+.arrange .clip {
+  white-space: nowrap;
+}
+
+.arrange label:has(input:not(:checked)) .clip,
+.arrange small {
+  color: var(--color-muted);
+}
+
+.arrange small {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+/* Dragging it does not scroll the page. */
+.arrange .icon-button {
+  margin-inline-end: calc(-1 * var(--space-sm));
+  cursor: grab;
+  touch-action: none;
+}
+
+.arrange[data-dragging] .icon-button {
+  cursor: grabbing;
+}
+
+.arrange + .button {
+  padding: 0;
+}
+
 /* Timeline */
 
 .timeline {
@@ -1873,6 +1950,10 @@ code {
     border-top: 0;
   }
 
+  .records:has(> :only-child) {
+    columns: auto;
+  }
+
   /* As high as each is, so without holes between them. */
   .records {
     display: block;
@@ -1955,6 +2036,10 @@ code {
   .button:active,
   .key:active {
     transform: none;
+  }
+
+  .arrange[data-dragging] li:not([data-dragged]) {
+    transition: none;
   }
 
   .spinner {

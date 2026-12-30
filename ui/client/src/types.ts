@@ -103,12 +103,21 @@ export interface FormPayload {
   locked?: boolean;
 }
 
+/** How the user arranged the home page, as ids of sections. */
+export interface HomeLayout {
+  order: string[];
+  /** Shown or hidden by choice. The others are up to the app. */
+  show: string[];
+  hide: string[];
+}
+
 export interface Session {
   csrf: string;
   user: { name: string; is_staff: boolean };
   permissions: string[];
   children: Child[];
   timers: Timer[];
+  layout: HomeLayout;
   refresh: number | null;
   version: string;
 }

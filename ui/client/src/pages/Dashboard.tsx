@@ -1,8 +1,21 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { Link, Navigate, useLocation } from "react-router";
-import { Plus } from "lucide-react";
+import { Plus, SlidersHorizontal } from "lucide-react";
 import { ChildHeader } from "../components/ChildHeader";
+import { Sheet } from "../components/Layout";
 import { LogPad } from "../components/Log";
+import {
+  ArrangeSections,
+  hasData,
+  useSections,
+  type Section,
+} from "../components/Sections";
 import { NextIcon, PageState, PreviousIcon, Stepper } from "../components/ui";
 import { t } from "../i18n";
 import { byPath, permission } from "../resources";
@@ -216,8 +229,78 @@ function RecordSection({ card, child }: { card: Card; child?: Child }) {
   );
 }
 
-/** The rest, for whoever looks for it. */
-const RECORDS = ["methods", "split", "notes", "stats"];
+/** Sections of the same group that are next to each other. */
+function Group({
+  sections,
+  child,
+  cards,
+}: {
+  sections: Section[];
+  child: Child;
+  cards: Card[];
+}) {
+  const { group } = sections[0];
+  if (group === "log") {
+    return (
+      <LogPad
+        child={child}
+        cards={cards}
+        models={sections.map(({ id }) => id)}
+      />
+    );
+  }
+  const own = sections.map(({ id }) => cards.find((card) => card.id === id)!);
+  return group === "days" ? (
+    <section className="days">
+      {own.map((card) => (
+        <Days key={card.id} card={card} />
+      ))}
+    </section>
+  ) : (
+    <div className="records">
+      {own.map((card) => (
+        <RecordSection key={card.id} card={card} child={child} />
+      ))}
+    </div>
+  );
+}
+
+function Home({ child, cards }: { child: Child; cards: Card[] }) {
+  const { sections, isShown } = useSections(child);
+  const arrange = useRef<HTMLDialogElement>(null);
+  const groups: Section[][] = [];
+  sections
+    .filter((section) => {
+      if (!isShown(section)) return false;
+      if (section.group === "log") return true;
+      const card = cards.find(({ id }) => id === section.id);
+      return section.group === "days" ? hasData(card) : !!card;
+    })
+    .forEach((section) => {
+      const last = groups.at(-1);
+      if (last?.[0].group === section.group) last.push(section);
+      else groups.push([section]);
+    });
+  return (
+    <div className="home">
+      <ChildHeader child={child} />
+      {groups.map((group) => (
+        <Group key={group[0].id} sections={group} child={child} cards={cards} />
+      ))}
+      <button
+        type="button"
+        className="button quiet arrange-button"
+        onClick={() => arrange.current?.showModal()}
+      >
+        <SlidersHorizontal size={18} aria-hidden="true" />
+        {t("Customize home")}
+      </button>
+      <Sheet dialog={arrange} label={t("Customize home")}>
+        <ArrangeSections child={child} cards={cards} />
+      </Sheet>
+    </div>
+  );
+}
 
 export function ChildDashboardPage() {
   const { pathname } = useLocation();
@@ -227,35 +310,10 @@ export function ChildDashboardPage() {
   );
   useAutoRefresh(reload);
   if (!data) return <PageState error={error} reload={reload} />;
-
-  const { cards } = data;
   // The session has what this child usually needs.
   const child =
     session.children.find((item) => item.id === data.child.id) ?? data.child;
-  const days = cards.filter(
-    (card) => card.kind === "days" && card.days!.some((day) => day.value),
-  );
-  const records = RECORDS.flatMap((kind) =>
-    cards.filter((card) => card.kind === kind),
-  );
-  return (
-    <div className="home">
-      <ChildHeader child={data.child} />
-      <LogPad child={child} cards={cards} />
-      {days.length > 0 && (
-        <section className="days">
-          {days.map((card) => (
-            <Days key={card.id} card={card} />
-          ))}
-        </section>
-      )}
-      <div className="records">
-        {records.map((card) => (
-          <RecordSection key={card.id} card={card} child={data.child} />
-        ))}
-      </div>
-    </div>
-  );
+  return <Home child={child} cards={data.cards} />;
 }
 
 /** Opens the page of the child that was last used. */

@@ -51,6 +51,14 @@ Always do both. Links to the page, in either front end, then open the new one.
 - A new **column** in a list has to be added in `resources.tsx`. Its value comes
   from `serialize_row` in `ui/serializers.py`.
 
+## Home page sections
+
+`SECTIONS` in `ui/client/src/components/Sections.tsx` lists what can be on the home
+page, in the default order. "Customize home" at the bottom of that page moves and
+hides them. The result is saved per user in `HomeLayout` in `ui/models.py`, as the
+ids of sections. Don't change these ids, or people lose their choices. A new section
+shows up after the one it follows in `SECTIONS`.
+
 ## Quick entries
 
 One tap in the log saves an entry, without its form. This is a normal `POST` to
